@@ -180,11 +180,27 @@ class FeedTest < ActiveSupport::TestCase
     assert_not_includes due_feeds, feed_not_due
   end
 
-  test "due_for_fetch scope should not return feeds with nil next_fetch_at" do
-    feed = feeds(:ruby_blog)
-    feed.update!(next_fetch_at: nil)
+  test "a new feed is due for fetch immediately" do
+    feed = Feed.create!(url: "https://example.com/brand-new.xml")
 
-    assert_not_includes Feed.due_for_fetch, feed
+    assert_includes Feed.due_for_fetch, feed
+  end
+
+  test "the database refuses a feed without a next fetch time, so no feed is silently never fetched" do
+    assert_raises(ActiveRecord::NotNullViolation) { feeds(:ruby_blog).update_column(:next_fetch_at, nil) }
+  end
+
+  test "the database refuses fetch intervals and statuses the model does not offer" do
+    assert_raises(ActiveRecord::StatementInvalid) { feeds(:ruby_blog).update_column(:fetch_interval_minutes, 5) }
+    assert_raises(ActiveRecord::StatementInvalid) { feeds(:ruby_blog).update_column(:status, 7) }
+    assert_raises(ActiveRecord::StatementInvalid) { subscriptions(:user_one_ruby_blog).update_column(:rate, 6) }
+  end
+
+  test "the fetch interval check constraint lists exactly the offered intervals" do
+    constraint = Feed.connection.check_constraints(:feeds).find { |check| check.name == "feeds_fetch_interval_offered" }
+
+    assert_equal Feed::FETCH_INTERVAL_OPTIONS.keys.sort, constraint.expression.scan(/\d+/).map(&:to_i).sort,
+      "Add a migration that updates feeds_fetch_interval_offered when you change FETCH_INTERVAL_OPTIONS"
   end
 
   test "record_successful_fetch! uses custom fetch_interval_minutes for next_fetch_at" do

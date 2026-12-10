@@ -89,7 +89,6 @@ module Feed::Opml
         f.title = raw_title ? CGI.unescapeHTML(raw_title) : nil
         f.site_url = outline.attributes["htmlUrl"]
         f.status = :ok
-        f.next_fetch_at = Time.current
       end
       state[:user].subscribe_to(feed)
       state[:existing_urls] << url

@@ -26,4 +26,5 @@
 | [0018](0018-keyboard-router.md) | キーボード操作は入力の受け口と実行先を分ける |
 | [0019](0019-agent-instructions-as-checks.md) | エージェント向けの規約は本文でなく検査に置く |
 | [0020](0020-production-failure-detection.md) | 本番の障害は Incident と Heartbeat で検知し、毎朝メールで知らせる |
+| [0021](0021-test-tooling-choices.md) | 検査の道具は手書きの小さなものから選ぶ |
 

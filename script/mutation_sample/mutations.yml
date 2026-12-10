@@ -1,0 +1,96 @@
+- file: app/models/feed/ssrf_protection.rb
+  from: "    169.254.0.0/16\n"
+  to: ""
+  tests: test/models/feed
+- file: app/models/feed/ssrf_protection.rb
+  from: "      ip_addr = ip_addr.native if ip_addr.ipv6? && (ip_addr.ipv4_mapped? || ip_addr.ipv4_compat?)\n"
+  to: ""
+  tests: test/models/feed
+- file: app/models/feed/ssrf_protection.rb
+  from: "    raise Feed::SsrfError, \"URL points to private network\" if Feed.blocked_ip_address?(IPAddr.new(ip))\n"
+  to: ""
+  tests: test/models/feed test/models/feed_test.rb
+- file: app/models/feed/fetching.rb
+  from: "if redirect_count > MAX_REDIRECTS"
+  to: "if redirect_count >= MAX_REDIRECTS"
+  tests: test/models/feed_test.rb
+- file: app/models/feed/fetching.rb
+  from: "raise Feed::FetchError, \"Response too large\" if body.bytesize > MAX_RESPONSE_SIZE"
+  to: "nil"
+  tests: test/models/feed_test.rb test/integration/feed_http_transport_test.rb
+- file: app/models/feed/fetching.rb
+  from: "rescue Feed::FetchError, Feed::SsrfError, URI::InvalidURIError, *NETWORK_ERRORS => e"
+  to: "rescue StandardError => e"
+  tests: test/models/feed_test.rb
+- file: app/models/feed/fetching.rb
+  from: "      resolved_ip = validate_url_safety!(uri)\n      response, body = perform_request"
+  to: "      resolved_ip = nil\n      response, body = perform_request"
+  tests: test/models/feed_test.rb
+- file: app/models/feed/entry_importer.rb
+  from: "    rescue ActiveRecord::RecordNotUnique\n      next\n"
+  to: ""
+  tests: test/models/feed_test.rb
+- file: app/models/feed.rb
+  from: "next_fetch_at: ERROR_BACKOFF_MINUTES.minutes.from_now"
+  to: "next_fetch_at: fetch_interval_minutes.minutes.from_now"
+  tests: test/models/feed_test.rb
+- file: app/models/feed/opml.rb
+  from: "      reject_entity_declarations!(xml_content)\n"
+  to: ""
+  tests: test/models/feed
+- file: app/models/subscription.rb
+  from: "  validate :folder_belongs_to_same_user, if: -> { folder_id.present? }\n"
+  to: ""
+  tests: test/models test/controllers
+- file: app/models/user.rb
+  from: "update_only: [ :read_at, :updated_at ]"
+  to: "update_only: [ :read_at, :updated_at, :pinned ]"
+  tests: test/models
+- file: app/models/user.rb
+  from: "    upsert_read_states(unread_duplicate_ids_for(unread_entry_ids), now)\n"
+  to: ""
+  tests: test/models
+- file: app/models/entry.rb
+  from: "  rescue URI::Error\n    nil\n  end\n\n  def safe_url_for_link"
+  to: "  rescue URI::InvalidURIError\n    nil\n  end\n\n  def safe_url_for_link"
+  tests: test/models/entry_test.rb test/models/entry_url_property_test.rb
+- file: app/models/entry/expirable.rb
+  from: "          UserEntryState.where(entry_id: ids).delete_all\n"
+  to: ""
+  tests: test/jobs test/models/entry_state_model_test.rb
+- file: app/models/entry/expirable.rb
+  from: ".where.not(id: UserEntryState.pinned.select(:entry_id))"
+  to: ""
+  tests: test/jobs test/models/entry_state_model_test.rb
+- file: app/models/magic_link.rb
+  from: "valid.where(id: link.id).delete_all == 1"
+  to: "link.destroy"
+  tests: test/models/magic_link_test.rb test/controllers
+- file: app/models/magic_link.rb
+  from: "15.minutes.from_now"
+  to: "15.days.from_now"
+  tests: test/models/magic_link_test.rb test/controllers
+- file: app/models/incident/recorder.rb
+  from: " unless handled\n"
+  to: "\n"
+  tests: test/models/incident_test.rb
+- file: app/models/incident/recorder.rb
+  from: "    return if PROCESS_EXITS.any? { |exit_class| error.is_a?(exit_class) }\n"
+  to: ""
+  tests: test/models/incident_test.rb
+- file: app/models/heartbeat.rb
+  from: "if last < interval.ago"
+  to: "if last > interval.ago"
+  tests: test/models/heartbeat_test.rb test/models/health_report_test.rb
+- file: app/models/health_report.rb
+  from: "if problems.any? && recipients.any?"
+  to: "if recipients.any?"
+  tests: test/models/health_report_test.rb
+- file: app/controllers/entries_controller.rb
+  from: "@entry = Current.user.entries.find(params[:id])"
+  to: "@entry = Entry.find(params[:id])"
+  tests: test/controllers
+- file: app/controllers/users_controller.rb
+  from: "    elsif @user != Current.user\n"
+  to: "    elsif true\n"
+  tests: test/controllers/users_controller_test.rb

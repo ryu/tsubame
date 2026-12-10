@@ -60,7 +60,9 @@ bin/ci           # CI (rubocop, security audit, テスト)
 bin/rails test   # テストのみ
 bin/rubocop      # Lint のみ
 COVERAGE=1 bin/rails test                          # カバレッジ付き（下限は test/test_helper.rb）
+SYSTEM_TEST_BROWSER=safari bin/rails test:system   # Safari で System test（ADR 0014）
 bin/container-smoke                                # 本番イメージを空のボリュームで起動して確かめる（Docker が必要）
+script/mutation_sample/run                         # 手書きの変異がテストで検出されるか（ADR 0021）
 script/history_replay/run validate                 # 過去バグの再現評価の準備確認（script/history_replay/README.md）
 ```
 

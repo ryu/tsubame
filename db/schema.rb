@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_130001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_140000) do
   create_table "admins", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -43,7 +43,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_130001) do
     t.integer "fetch_interval_minutes", default: 360, null: false
     t.datetime "last_fetched_at"
     t.string "last_modified"
-    t.datetime "next_fetch_at"
+    t.datetime "next_fetch_at", null: false
     t.string "site_url"
     t.integer "status", default: 0, null: false
     t.string "title"
@@ -51,6 +51,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_130001) do
     t.string "url", null: false
     t.index ["next_fetch_at"], name: "index_feeds_on_next_fetch_at"
     t.index ["url"], name: "index_feeds_on_url", unique: true
+    t.check_constraint "fetch_interval_minutes IN (10, 30, 60, 180, 360, 720, 1440)", name: "feeds_fetch_interval_offered"
+    t.check_constraint "status IN (0, 1)", name: "feeds_status_known"
   end
 
   create_table "folders", force: :cascade do |t|
@@ -110,6 +112,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_130001) do
     t.index ["folder_id"], name: "index_subscriptions_on_folder_id"
     t.index ["user_id", "feed_id"], name: "index_subscriptions_on_user_id_and_feed_id", unique: true
     t.index ["user_id"], name: "index_subscriptions_on_user_id"
+    t.check_constraint "rate BETWEEN 0 AND 5", name: "subscriptions_rate_range"
   end
 
   create_table "user_entry_states", force: :cascade do |t|
