@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+payload=$(cat)
+[ "$(printf '%s' "$payload" | jq -r '.stop_hook_active // false')" = "true" ] && exit 0
+[ -z "$(git status --porcelain)" ] && exit 0
+
+failures=""
+lint=$(bin/lint-comments 2>&1) || failures+=$'\n'"bin/lint-comments:"$'\n'"$lint"
+style=$(bin/rubocop --format quiet 2>&1) || failures+=$'\n'"bin/rubocop:"$'\n'"$style"
+[ -z "$failures" ] && exit 0
+
+jq -nc --arg r "Uncommitted changes fail fast checks. Fix them, then run bin/ci before finishing.$failures" \
+  '{decision: "block", reason: $r}'

@@ -1,0 +1,19 @@
+# 0019. エージェント向けの規約は本文でなく検査に置く
+
+- 状態: 採用
+- 記録日: 2026-12-10
+
+## 背景
+
+CLAUDE.md・`.claude/rules/dhh_style.md`・`/delete-comment` スキル・設計ドキュメントに規約を書いていたが、既存コードがその本文と食い違っていた（boolean の `pinned`、`entries#pinned` など）。本文は守られる保証がなく、ドキュメントも古くなっていた（`fetch_interval_minutes` の既定値など）。
+
+## 決定
+
+- 機械的に判定できる規約は `test/conventions/`・`lib/rubocop/cop/tsubame/`・`bin/lint-comments` に置き、`bin/ci` で落とす。既存の違反は許可リストに載せ、増やさない
+- エージェントが変更を残したまま終わるときは、`.claude/settings.json` の Stop フック（`bin/agent-stop-check`）が lint を回し、失敗したら止める
+- 本文の指示は、アブレーション評価（ブラインド採点、条件ごとに 3 回）で中央値が 2 点以上改善したものだけを残す。2026-12-10 の評価では、dhh_style.md・`/delete-comment`・ドメイン前提の各層が、いずれも基準に届かなかったので削除し、CLAUDE.md は 2 行にした
+
+## 結果
+
+- 規約を足したくなったら、まず検査として書けないかを考える。本文として足すなら、同じ手順で評価してから足す
+- ADR は本文の指示ではなく判断の記録として残す。評価では、ADR がない条件でも `bin/lint-comments` のメッセージから `docs/adr/` にたどり着いていた

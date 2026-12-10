@@ -114,7 +114,7 @@ else
   shrunk.each { |path, count| puts "#{path}: #{current.fetch(path, []).size} comments, baseline says #{count}" }
 
   if grown.any?
-    abort "\nComments are not allowed. Express intent in code, or record the decision in docs/adr/. See /delete-comment."
+    abort "\nComments are not allowed. Express intent in code, or record the decision in docs/adr/."
   elsif shrunk.any?
     abort "\nComments were removed. Ratchet the baseline down with: bin/lint-comments --update"
   else

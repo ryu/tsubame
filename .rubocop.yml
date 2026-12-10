@@ -1,8 +1,16 @@
-# Omakase Ruby styling for Rails
 inherit_gem: { rubocop-rails-omakase: rubocop.yml }
 
-# Overwrite or add rules to create your own house style
-#
-# # Use `[a, [b, c]]` not `[ a, [ b, c ] ]`
-# Layout/SpaceInsideArrayLiteralBrackets:
-#   Enabled: false
+require:
+  - ./lib/rubocop/cop/tsubame/space_inside_percent_array_brackets
+  - ./lib/rubocop/cop/tsubame/prefer_empty_case
+
+Tsubame/SpaceInsidePercentArrayBrackets:
+  Enabled: true
+
+Tsubame/PreferEmptyCase:
+  Enabled: true
+  Exclude:
+    - app/models/entry/rss_parser.rb
+    - app/models/feed/fetching.rb
+    - app/models/feed/entry_importer.rb
+    - app/controllers/users_controller.rb

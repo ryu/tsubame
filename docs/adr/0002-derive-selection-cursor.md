@@ -18,4 +18,4 @@
 
 - 再読み込み後に選択中の要素が一覧に残っていればカーソルも残り、消えていればカーソルも外れる（-1）。どちらも `test/system/entry_cursor_test.rb` で固定している
 - フィードを切り替えるとカーソルは自然にリセットされる（`test/system/feed_navigation_test.rb`）
-- Stimulus の `connect()` 時点では子要素がまだパースされていないことがあるため、要素の出現に反応する処理は `xxxTargetConnected()` に置く（`.claude/rules/dhh_style.md` のフロントエンド節と同じ理由）
+- Stimulus の `connect()` 時点では子要素がまだパースされていないことがあるため、要素の出現に反応する処理は `xxxTargetConnected()` に置く（`test/conventions/stimulus_test.rb` が `connect()` からの子要素参照を検査する）
