@@ -644,6 +644,32 @@ end
     assert feed.reload.error?
   end
 
+  test "fetch lets programming errors surface instead of recording them as fetch failures" do
+    feed = feeds(:ruby_blog)
+    stub_request(:get, feed.url).to_return(status: 200, body: %(<?xml version="1.0"?><rss version="2.0"><channel><title>t</title></channel></rss>))
+    feed.define_singleton_method(:import_entries) { |_| raise FrozenError, "can't modify frozen String" }
+
+    assert_raises(FrozenError) { feed.fetch }
+    assert feed.reload.ok?
+  end
+
+  test "fetch treats an entry inserted concurrently by another fetch as already imported" do
+    feed = feeds(:ruby_blog)
+    rss = %(<?xml version="1.0"?><rss version="2.0"><channel><title>t</title><item><guid>race-1</guid><title>a</title></item></channel></rss>)
+    stub_request(:get, feed.url).to_return(status: 200, body: rss)
+    concurrent_insert = ->(entry) do
+      Entry.insert_all([ { feed_id: entry.feed_id, guid: entry.guid, created_at: Time.current, updated_at: Time.current } ])
+    end
+    Entry.after_validation(concurrent_insert)
+
+    feed.fetch
+
+    assert feed.reload.ok?
+    assert_nil feed.error_message
+  ensure
+    Entry.skip_callback(:validation, :after, concurrent_insert)
+  end
+
   test "fetch should handle too many redirects" do
     feed = feeds(:ruby_blog)
     feed.update!(url: "https://example.com/feed.xml", etag: nil, last_modified: nil, status: :ok, error_message: nil)

@@ -63,6 +63,7 @@ group :test do
   gem "selenium-webdriver"
   # Mock HTTP requests in tests
   gem "webmock"
+  gem "simplecov", require: false
 end
 
 gem "resend", "~> 1.22"

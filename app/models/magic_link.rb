@@ -14,6 +14,11 @@ class MagicLink < ApplicationRecord
     valid.find_by(token_digest: digest(token))
   end
 
+  def self.consume(token)
+    link = find_by_token(token)
+    link.user if link && valid.where(id: link.id).delete_all == 1
+  end
+
   class << self
     private
 

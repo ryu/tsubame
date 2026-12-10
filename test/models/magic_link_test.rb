@@ -54,6 +54,33 @@ class MagicLinkTest < ActiveSupport::TestCase
     assert_nil MagicLink.find_by_token(SecureRandom.urlsafe_base64(32))
   end
 
+  test "consume returns the user once and deletes the link" do
+    token = MagicLink.generate_for(@user)
+
+    assert_equal @user, MagicLink.consume(token)
+    assert_nil MagicLink.consume(token)
+    assert_not MagicLink.exists?(user: @user)
+  end
+
+  test "consume lets only one of two concurrent lookups through" do
+    token = MagicLink.generate_for(@user)
+    stale_lookups = 2.times.map { MagicLink.find_by_token(token) }
+    original = MagicLink.method(:find_by_token)
+    MagicLink.define_singleton_method(:find_by_token) { |_| stale_lookups.shift }
+
+    assert_equal [ @user, nil ], 2.times.map { MagicLink.consume(token) }
+  ensure
+    MagicLink.define_singleton_method(:find_by_token, original)
+  end
+
+  test "consume returns nil for an expired token" do
+    token = MagicLink.generate_for(@user)
+
+    travel 16.minutes do
+      assert_nil MagicLink.consume(token)
+    end
+  end
+
   test "valid includes a link expiring exactly now" do
     freeze_time do
       assert_includes MagicLink.valid, create_link(expires_at: Time.current)

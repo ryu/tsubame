@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_11_111901) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_130001) do
   create_table "admins", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -60,6 +60,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_11_111901) do
     t.integer "user_id", null: false
     t.index ["user_id", "name"], name: "index_folders_on_user_id_and_name", unique: true
     t.index ["user_id"], name: "index_folders_on_user_id"
+  end
+
+  create_table "heartbeats", force: :cascade do |t|
+    t.string "name", null: false
+    t.datetime "beat_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_heartbeats_on_name", unique: true
+  end
+
+  create_table "incidents", force: :cascade do |t|
+    t.string "error_class", null: false
+    t.text "message"
+    t.string "source"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_incidents_on_created_at"
   end
 
   create_table "magic_links", force: :cascade do |t|

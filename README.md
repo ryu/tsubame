@@ -1,6 +1,6 @@
 # Tsubame
 
-Fastladder 互換のパーソナルフィードリーダー。シングルユーザー運用前提のセルフホスト型アプリケーション。
+Fastladder 互換のパーソナルフィードリーダー。セルフホスト型で、データモデルは複数ユーザーに対応しているが、設計判断は 1 人での運用を優先している（[ADR 0017](docs/adr/0017-single-user-tradeoffs.md)）。
 
 ## 主な機能
 
@@ -59,6 +59,7 @@ bin/dev          # 開発サーバー起動
 bin/ci           # CI (rubocop, security audit, テスト)
 bin/rails test   # テストのみ
 bin/rubocop      # Lint のみ
+COVERAGE=1 bin/rails test                          # カバレッジ付き（下限は test/test_helper.rb）
 ```
 
 ## デプロイ

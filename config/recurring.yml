@@ -8,6 +8,9 @@ production:
   cleanup_entries:
     class: CleanupEntriesJob
     schedule: every day at 3am
+  health_report:
+    class: HealthReportJob
+    schedule: every day at 8am
 
 development:
   fetch_feeds:

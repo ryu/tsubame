@@ -20,6 +20,7 @@ module Entry::Expirable
       end
 
       Rails.logger.info("Entry.purge_expired: deleted #{purged} old entries")
+      Heartbeat.beat("entries.purge_expired")
       purged
     end
 

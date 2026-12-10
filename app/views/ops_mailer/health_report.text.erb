@@ -1,0 +1,7 @@
+<%= @report.since.to_fs(:db) %> 以降に、次の問題が見つかりました。
+
+<% @report.problems.each do |problem| %>
+- <%= problem %>
+<% end %>
+
+ジョブの詳細は <%= root_url %>jobs で確認できます。

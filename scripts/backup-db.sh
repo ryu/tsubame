@@ -22,4 +22,6 @@ docker exec "$CONTAINER" rm -f /tmp/tsubame_backup.sqlite3
 
 find "$BACKUP_DIR" -name "tsubame-*.sqlite3" -mtime +$RETENTION_DAYS -delete
 
+docker exec "$CONTAINER" bin/rails runner 'Heartbeat.beat(:backup)'
+
 echo "$(date): Backup completed - tsubame-$TIMESTAMP.sqlite3 ($(du -h "$BACKUP_DIR/tsubame-$TIMESTAMP.sqlite3" | cut -f1))"
