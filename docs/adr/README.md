@@ -24,4 +24,5 @@
 | [0016](0016-read-sync-keeps-pins.md) | 重複エントリの既読同期はピン状態を上書きしない |
 | [0017](0017-single-user-tradeoffs.md) | シングルユーザー運用を前提にしたトレードオフ |
 | [0018](0018-keyboard-router.md) | キーボード操作は入力の受け口と実行先を分ける |
+| [0019](0019-agent-instructions-as-checks.md) | エージェント向けの規約は本文でなく検査に置く |
 

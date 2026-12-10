@@ -27,4 +27,4 @@
 ## 結果
 
 - Rails / Kamal のジェネレータが出力した設定ファイル（`config/environments/*.rb`、`config/puma.rb`、`config/deploy.yml`、`Dockerfile` など）のコメントは、初回の PR ではベースラインに残している。`rails app:update` で差分を取り込むときにノイズになるため、扱いは別途判断する
-- 同じ作業を繰り返すときは `/delete-comment` スキルを使う
+- 2026-12-10: `/delete-comment` スキルは、アブレーション評価で効果が確認できなかったため削除した。コメントの残りは `bin/lint-comments --list` で確かめる
