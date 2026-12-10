@@ -4,7 +4,7 @@
 
 - デプロイツール: Kamal 2
 - デプロイ先: お使いのVPS
-- コンテナレジストリ: GitHub Container Registry (ghcr.io)
+- コンテナレジストリ: Kamal のローカルレジストリ（`localhost:5555`）。デプロイ時に開発機でレジストリコンテナが起動し、VPS は SSH のリバースポートフォワード経由でそこからイメージを pull する。外部レジストリやアクセストークンは不要。開発機に Docker が必要
 - SSL: Let's Encrypt (kamal-proxy 経由)
 
 ## 初回セットアップ
@@ -21,7 +21,6 @@ curl -fsSL https://get.docker.com | sh
 `.kamal/secrets` に以下を設定:
 
 ```
-KAMAL_REGISTRY_PASSWORD=<GitHub Personal Access Token (write:packages)>
 RAILS_MASTER_KEY=<config/master.key の内容>
 ```
 
@@ -65,6 +64,8 @@ volumes:
 ```bash
 bin/kamal rollback <version>
 ```
+
+ロールバックはサーバーに残っているイメージを使う。ghcr.io からローカルレジストリへ移行する前のバージョンはイメージ名が `ghcr.io/ryu/tsubame` で、今の `localhost:5555/ryu/tsubame` と一致しないため、`rollback` では戻せない。
 
 ## SSH の設定
 

@@ -14,7 +14,7 @@ config/bundler-audit.yml: 2
 config/cable.yml: 4
 config/cache.yml: 2
 config/database.yml: 11
-config/deploy.yml: 73
+config/deploy.yml: 69
 config/environment.rb: 2
 config/environments/development.rb: 27
 config/environments/production.rb: 34
