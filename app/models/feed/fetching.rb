@@ -3,6 +3,8 @@ require "resolv"
 require "rss"
 require "ipaddr"
 
+class Feed::FetchError < StandardError; end
+
 module Feed::Fetching
   extend ActiveSupport::Concern
 
@@ -47,7 +49,7 @@ module Feed::Fetching
   rescue Net::OpenTimeout, Net::ReadTimeout => e
     record_fetch_error!("Request timed out")
     report_fetch_error(e)
-  rescue Feed::SsrfError, URI::InvalidURIError, RuntimeError, *NETWORK_ERRORS => e
+  rescue Feed::FetchError, Feed::SsrfError, URI::InvalidURIError, *NETWORK_ERRORS => e
     record_fetch_error!("Failed to fetch feed")
     report_fetch_error(e)
   end
@@ -70,7 +72,7 @@ module Feed::Fetching
     redirect_count = 0
 
     loop do
-      raise "Too many redirects" if redirect_count >= MAX_REDIRECTS
+      raise Feed::FetchError, "Too many redirects" if redirect_count > MAX_REDIRECTS
 
       uri = URI.parse(current_url)
       resolved_ip = validate_url_safety!(uri)
@@ -78,7 +80,7 @@ module Feed::Fetching
 
       if response.is_a?(Net::HTTPRedirection) && !response.is_a?(Net::HTTPNotModified)
         location = response["Location"]
-        raise "Redirect without Location header" if location.blank?
+        raise Feed::FetchError, "Redirect without Location header" if location.blank?
 
         redirect_uri = URI.parse(location)
         current_url = redirect_uri.absolute? ? location : URI.join(current_url, location).to_s
@@ -101,7 +103,7 @@ module Feed::Fetching
 
     http.request(request) do |response|
       content_length = response["Content-Length"]&.to_i
-      raise "Response too large" if content_length && content_length > MAX_RESPONSE_SIZE
+      raise Feed::FetchError, "Response too large" if content_length && content_length > MAX_RESPONSE_SIZE
 
       if response.is_a?(Net::HTTPSuccess)
         result_body = read_body_with_limit!(response)
@@ -117,7 +119,7 @@ module Feed::Fetching
     body = +""
     response.read_body do |chunk|
       body << chunk
-      raise "Response too large" if body.bytesize > MAX_RESPONSE_SIZE
+      raise Feed::FetchError, "Response too large" if body.bytesize > MAX_RESPONSE_SIZE
     end
     body
   end

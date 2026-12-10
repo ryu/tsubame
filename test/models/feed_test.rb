@@ -70,29 +70,6 @@ class FeedTest < ActiveSupport::TestCase
     assert_includes feed.errors[:url], "cannot point to private network"
   end
 
-  test "private_ip? should detect loopback addresses" do
-    assert Feed.private_ip?("127.0.0.1")
-  end
-
-  test "private_ip? should detect private network addresses" do
-    assert Feed.private_ip?("10.0.0.1")
-    assert Feed.private_ip?("192.168.1.1")
-    assert Feed.private_ip?("172.16.0.1")
-  end
-
-  test "private_ip? should detect link-local addresses" do
-    assert Feed.private_ip?("169.254.169.254")
-  end
-
-  test "private_ip? should detect 0.0.0.0/8 addresses" do
-    assert Feed.private_ip?("0.0.0.0")
-    assert Feed.private_ip?("0.255.255.255")
-  end
-
-  test "private_ip? should allow public addresses" do
-    assert_not Feed.private_ip?("93.184.216.34")
-  end
-
   test "should normalize url by stripping whitespace" do
     feed = Feed.create!(url: "  https://example.com/feed.xml  ")
     assert_equal "https://example.com/feed.xml", feed.url
@@ -203,11 +180,27 @@ class FeedTest < ActiveSupport::TestCase
     assert_not_includes due_feeds, feed_not_due
   end
 
-  test "due_for_fetch scope should not return feeds with nil next_fetch_at" do
-    feed = feeds(:ruby_blog)
-    feed.update!(next_fetch_at: nil)
+  test "a new feed is due for fetch immediately" do
+    feed = Feed.create!(url: "https://example.com/brand-new.xml")
 
-    assert_not_includes Feed.due_for_fetch, feed
+    assert_includes Feed.due_for_fetch, feed
+  end
+
+  test "the database refuses a feed without a next fetch time, so no feed is silently never fetched" do
+    assert_raises(ActiveRecord::NotNullViolation) { feeds(:ruby_blog).update_column(:next_fetch_at, nil) }
+  end
+
+  test "the database refuses fetch intervals and statuses the model does not offer" do
+    assert_raises(ActiveRecord::StatementInvalid) { feeds(:ruby_blog).update_column(:fetch_interval_minutes, 5) }
+    assert_raises(ActiveRecord::StatementInvalid) { feeds(:ruby_blog).update_column(:status, 7) }
+    assert_raises(ActiveRecord::StatementInvalid) { subscriptions(:user_one_ruby_blog).update_column(:rate, 6) }
+  end
+
+  test "the fetch interval check constraint lists exactly the offered intervals" do
+    constraint = Feed.connection.check_constraints(:feeds).find { |check| check.name == "feeds_fetch_interval_offered" }
+
+    assert_equal Feed::FETCH_INTERVAL_OPTIONS.keys.sort, constraint.expression.scan(/\d+/).map(&:to_i).sort,
+      "Add a migration that updates feeds_fetch_interval_offered when you change FETCH_INTERVAL_OPTIONS"
   end
 
   test "record_successful_fetch! uses custom fetch_interval_minutes for next_fetch_at" do
@@ -648,6 +641,49 @@ end
 
     entry = feed.entries.find_by(guid: "https://example.com/redirected-entry")
     assert_equal "Redirected Entry", entry.title
+  end
+
+  test "fetch follows exactly MAX_REDIRECTS redirects but not one more" do
+    feed = feeds(:ruby_blog)
+    feed.update!(url: "https://example.com/r0", etag: nil, last_modified: nil, status: :ok, error_message: nil)
+    limit = Feed::Fetching::MAX_REDIRECTS
+    rss = %(<?xml version="1.0"?><rss version="2.0"><channel><title>Final</title></channel></rss>)
+
+    limit.times { |i| stub_request(:get, "https://example.com/r#{i}").to_return(status: 301, headers: { "Location" => "https://example.com/r#{i + 1}" }) }
+    stub_request(:get, "https://example.com/r#{limit}").to_return(status: 200, body: rss)
+    feed.fetch
+    assert feed.reload.ok?
+
+    stub_request(:get, "https://example.com/r#{limit}").to_return(status: 301, headers: { "Location" => "https://example.com/r#{limit + 1}" })
+    stub_request(:get, "https://example.com/r#{limit + 1}").to_return(status: 200, body: rss)
+    feed.fetch
+    assert feed.reload.error?
+  end
+
+  test "fetch lets programming errors surface instead of recording them as fetch failures" do
+    feed = feeds(:ruby_blog)
+    stub_request(:get, feed.url).to_return(status: 200, body: %(<?xml version="1.0"?><rss version="2.0"><channel><title>t</title></channel></rss>))
+    feed.define_singleton_method(:import_entries) { |_| raise FrozenError, "can't modify frozen String" }
+
+    assert_raises(FrozenError) { feed.fetch }
+    assert feed.reload.ok?
+  end
+
+  test "fetch treats an entry inserted concurrently by another fetch as already imported" do
+    feed = feeds(:ruby_blog)
+    rss = %(<?xml version="1.0"?><rss version="2.0"><channel><title>t</title><item><guid>race-1</guid><title>a</title></item></channel></rss>)
+    stub_request(:get, feed.url).to_return(status: 200, body: rss)
+    concurrent_insert = ->(entry) do
+      Entry.insert_all([ { feed_id: entry.feed_id, guid: entry.guid, created_at: Time.current, updated_at: Time.current } ])
+    end
+    Entry.after_validation(concurrent_insert)
+
+    feed.fetch
+
+    assert feed.reload.ok?
+    assert_nil feed.error_message
+  ensure
+    Entry.skip_callback(:validation, :after, concurrent_insert)
   end
 
   test "fetch should handle too many redirects" do

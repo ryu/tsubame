@@ -14,3 +14,5 @@
 
 - Capybara 3.40.0 はセッションをリセットするときに `Storage.clearDataForOrigin(origin: "*")` を送り、最近の Chrome はこれを拒否する。そこで `ClearStorageForAppOrigin` を prepend して、アプリサーバーの origin を指定させている。上流の修正（teamcapybara/capybara#2865）がリリースされるまでの暫定措置
 - Capybara が 3.40.0 より新しくなると、`ClearStorageForAppOrigin.verify_still_needed!` が System test の起動時に例外を投げる。Dependabot の更新 PR で、パッチを外すか対象バージョンを上げるかを必ず判断することになる（ryu/tsubame#115）
+
+- Safari 固有の不具合（ADR 0003）は、ヘッドレス Chrome では再現しない。`SYSTEM_TEST_BROWSER=safari bin/rails test:system` で Safari でも流せる。事前に Safari の設定の「デベロッパ」で「リモートオートメーションを許可」を有効にしておく。Safari は WebDriver のセッションを 1 つしか持てないので、並列数は 1 になる。CI では流さない

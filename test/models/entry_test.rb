@@ -308,4 +308,15 @@ class EntryTest < ActiveSupport::TestCase
     def entry_with_url(url)
       Entry.new(feed: feeds(:ruby_blog), guid: "test", url: url)
     end
+
+  test "normalize_url and safe_url_for_link return nil for URLs with invalid components" do
+    assert_nil Entry.normalize_url("mailto://example.com/x")
+    assert_nil Entry.new(url: "mailto://example.com/x").safe_url_for_link
+  end
+
+  test "saving an entry with an unparseable link does not raise" do
+    entry = feeds(:ruby_blog).entries.create!(guid: "weird-link", url: "mailto://example.com/x")
+
+    assert_nil entry.content_url
+  end
 end

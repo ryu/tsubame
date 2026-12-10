@@ -15,11 +15,11 @@ class FetchFeedsJobTest < ActiveJob::TestCase
     end
   end
 
-  test "should not enqueue jobs for feeds with nil next_fetch_at" do
-    feed = feeds(:ruby_blog)
-    feed.update!(next_fetch_at: nil)
+  test "should enqueue a job for a feed added just now" do
+    Feed.update_all(next_fetch_at: 1.hour.from_now)
+    Feed.create!(url: "https://example.com/just-added.xml")
 
-    assert_no_enqueued_jobs(only: FetchFeedJob) do
+    assert_enqueued_jobs 1, only: FetchFeedJob do
       FetchFeedsJob.perform_now
     end
   end

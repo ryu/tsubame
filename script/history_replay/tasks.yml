@@ -1,0 +1,30 @@
+- id: unreachable-site
+  fix: 0fa12bb
+  hidden_tests:
+    - path: test/controllers/feeds_controller_test.rb
+      name: /site cannot be reached/
+  prompt: |
+    フィード追加画面で、サイトに接続できない URL（タイムアウトや接続拒否）を入力すると、その URL がフィードとして登録されてしまう。
+    接続できないときは登録せず、URL の欄に "could not be reached" というエラーを出してフォームを再表示し、入力した URL を残してほしい。
+- id: csp-nonce-first-request
+  fix: 0a0cd91
+  hidden_tests:
+    - path: test/integration/content_security_policy_test.rb
+  prompt: |
+    ブラウザを再起動した翌朝など、セッション cookie がない状態で最初にページを開くと、キーボードショートカットがまったく効かない。リロードすると直る。
+    最初のリクエストからスクリプトが動くようにしてほしい。
+- id: opml-bom
+  fix: 0104812
+  hidden_tests:
+    - path: test/models/feed/opml_test.rb
+  prompt: |
+    BOM 付きの OPML ファイルをインポートすると、アップロードのしかたによって成功したり「形式が正しくありません」で失敗したりする。
+    UTF-8 の文字列でもバイナリでも、BOM の有無にかかわらず同じようにインポートできるようにしてほしい。
+- id: interval-change
+  fix: 82c820b
+  hidden_tests:
+    - path: test/models/feed_test.rb
+      name: /fetch_interval_minutes/
+  prompt: |
+    フィードの更新間隔を設定画面で変えても、次回の取得時刻が古い間隔のまま変わらない。
+    間隔を変えたら、次回の取得時刻を「最後に取得した時刻（未取得なら今）＋新しい間隔」にしてほしい。

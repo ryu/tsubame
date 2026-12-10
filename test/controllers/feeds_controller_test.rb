@@ -454,6 +454,18 @@ end
     assert_equal folder.id, subscription.reload.folder_id
   end
 
+  test "update refuses to put a feed into another user's folder" do
+    sign_in_as(@user)
+    feed = feeds(:error_feed)
+    subscription = @user.subscriptions.find_by!(feed: feed)
+    others_folder = users(:two).folders.create!(name: "Theirs")
+
+    patch feed_path(feed), params: { subscription: { folder_id: others_folder.id } }
+
+    assert_response :unprocessable_entity
+    assert_nil subscription.reload.folder_id
+  end
+
   test "update removes feed from folder" do
     sign_in_as(@user)
     feed = feeds(:ruby_blog)

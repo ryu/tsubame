@@ -28,7 +28,11 @@ ClearStorageForAppOrigin.verify_still_needed!
 Capybara::Selenium::Driver::ChromeDriver.prepend ClearStorageForAppOrigin
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
-  driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ]
+  BROWSERS = { "chrome" => :headless_chrome, "safari" => :safari }.freeze
+  BROWSER = ENV.fetch("SYSTEM_TEST_BROWSER", "chrome")
+
+  driven_by :selenium, using: BROWSERS.fetch(BROWSER), screen_size: [ 1400, 1400 ]
+  parallelize(workers: 1) if BROWSER == "safari"
 
   setup { ActionController::Base.allow_forgery_protection = true }
   teardown { ActionController::Base.allow_forgery_protection = false }

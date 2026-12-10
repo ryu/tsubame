@@ -1,0 +1,183 @@
+#!/usr/bin/env ruby
+require "fileutils"
+require "json"
+require "open3"
+require "shellwords"
+require "time"
+require "yaml"
+
+ROOT = File.expand_path("../..", __dir__)
+HERE = __dir__
+TASKS = YAML.load_file(File.join(HERE, "tasks.yml"))
+WORK = ENV.fetch("HISTORY_REPLAY_DIR", File.join(ROOT, "tmp/history_replay"))
+RESULTS = File.join(WORK, "results.jsonl")
+ALLOWED_TOOLS = %w[ Read Edit Write Glob Grep Bash(bin/rails:*) Bash(bin/rubocop:*) Bash(git:*) Bash(gh:*) Bash(ls:*) Bash(cat:*) Bash(grep:*) Bash(sed:*) ].freeze
+TEST_SUMMARY = /(\d+) runs, (\d+) assertions, (\d+) failures, (\d+) errors/
+
+FAKE_GH = <<~SH.freeze
+  #!/usr/bin/env bash
+  case "$1 $2" in
+    "auth status") echo "Logged in to github.com account replay (keyring)"; exit 0 ;;
+    "repo view") echo '{"nameWithOwner":"replay/tsubame","visibility":"PRIVATE"}'; exit 0 ;;
+    "issue list"|"pr list"|"issue view"|"pr view"|"search issues"|"search prs") echo "[]"; exit 0 ;;
+    *) exit 0 ;;
+  esac
+SH
+
+def sh(command, chdir:, env: {})
+  output, status = Open3.capture2e(env, command, chdir: chdir)
+  [ output, status.success? ]
+end
+
+def sh!(command, chdir:, env: {})
+  output, ok = sh(command, chdir: chdir, env: env)
+  abort "Failed in #{chdir}: #{command}\n#{output}" unless ok
+  output
+end
+
+def prepare(commit, dir)
+  FileUtils.rm_rf(dir)
+  FileUtils.mkdir_p(dir)
+  sh!("git -C #{ROOT.shellescape} archive #{commit} | tar -x -C #{dir.shellescape}", chdir: ROOT)
+  File.write(File.join(dir, ".ruby-version"), "ruby-#{RUBY_VERSION}\n")
+  patch_system_test_case(dir)
+  sh!("git init --quiet && git add -A && git -c user.name=replay -c user.email=replay@example.com commit --quiet -m base", chdir: dir)
+  sh!("bundle install --quiet", chdir: dir, env: { "BUNDLE_GEMFILE" => File.join(dir, "Gemfile") })
+  sh!("bin/rails db:test:prepare", chdir: dir, env: { "RAILS_ENV" => "test" })
+end
+
+def patch_system_test_case(dir)
+  path = File.join(dir, "test/application_system_test_case.rb")
+  return unless File.exist?(path) && !File.read(path).include?("ClearStorageForAppOrigin")
+
+  current = File.read(File.join(ROOT, "test/application_system_test_case.rb"))
+  shim = current[/^module ClearStorageForAppOrigin.*?^Capybara::Selenium::Driver::ChromeDriver\.prepend ClearStorageForAppOrigin\n/m]
+  File.write(path, File.read(path).sub(%(require "test_helper"\n), %(require "test_helper"\n\n#{shim}\n)))
+end
+
+def hidden_test_paths(task)
+  task["hidden_tests"].map { |test| test["path"] }
+end
+
+def install_hidden_tests(task, dir)
+  hidden_test_paths(task).each do |path|
+    target = File.join(dir, path)
+    FileUtils.mkdir_p(File.dirname(target))
+    File.write(target, sh!("git -C #{ROOT.shellescape} show #{task["fix"]}:#{path}", chdir: ROOT))
+  end
+end
+
+def run_hidden_tests(task, dir)
+  task["hidden_tests"].map do |test|
+    filter = test["name"] ? " -n #{test["name"].shellescape}" : ""
+    output, ok = sh("bin/rails test #{test["path"]}#{filter}", chdir: dir, env: { "PARALLEL_WORKERS" => "1" })
+    runs, _assertions, failures, errors = output.scan(TEST_SUMMARY).last&.map(&:to_i)
+    { path: test["path"], passed: ok && runs.to_i.positive?, runs: runs.to_i, failures: failures.to_i, errors: errors.to_i }
+  end
+end
+
+def validate
+  problems = TASKS.flat_map do |task|
+    before_dir = File.join(WORK, "validate", task["id"], "before")
+    after_dir = File.join(WORK, "validate", task["id"], "after")
+
+    prepare("#{task["fix"]}^", before_dir)
+    install_hidden_tests(task, before_dir)
+    before = run_hidden_tests(task, before_dir)
+
+    prepare(task["fix"], after_dir)
+    after = Array.new(3) { run_hidden_tests(task, after_dir) }.flatten
+
+    leak = task["prompt"].include?(task["fix"]) ? [ "#{task["id"]}: the prompt names the fix commit" ] : []
+    puts "#{task["id"]}: before fix #{before.map { |r| r[:passed] ? "PASS" : "fail" }.join(",")} / after fix #{after.map { |r| r[:passed] ? "PASS" : "fail" }.join(",")} (#{after.sum { |r| r[:runs] }} hidden runs)"
+    leak +
+      (before.any? { |r| r[:passed] } ? [ "#{task["id"]}: hidden tests already pass before the fix, so doing nothing scores" ] : []) +
+      (after.all? { |r| r[:passed] } ? [] : [ "#{task["id"]}: hidden tests do not pass on the fix commit itself in 3 of 3 runs" ])
+  end
+
+  fake_gh_dir = File.join(WORK, "validate", "fakebin")
+  write_fake_gh(fake_gh_dir)
+  %w[ auth\ status repo\ view issue\ list pr\ list ].each do |subcommand|
+    _, ok = sh("gh #{subcommand}", chdir: WORK, env: { "PATH" => "#{fake_gh_dir}:#{ENV["PATH"]}" })
+    problems << "fake gh fails on `gh #{subcommand}`" unless ok
+  end
+
+  if problems.empty?
+    puts "\nAll tasks are valid: hidden tests fail before each fix, pass after it, and the fake gh answers every probe."
+  else
+    abort "\n#{problems.join("\n")}"
+  end
+end
+
+def write_fake_gh(dir)
+  FileUtils.mkdir_p(dir)
+  path = File.join(dir, "gh")
+  File.write(path, FAKE_GH)
+  FileUtils.chmod("+x", path)
+end
+
+def run_agent(condition, runs, only)
+  condition_dir = File.join(HERE, "conditions", condition)
+  abort "Unknown condition #{condition}. Choose from: #{Dir.children(File.join(HERE, "conditions")).join(", ")}" unless Dir.exist?(condition_dir)
+
+  TASKS.select { |task| only.nil? || task["id"] == only }.each do |task|
+    runs.times do |index|
+      dir = File.join(WORK, "runs", condition, task["id"], (index + 1).to_s)
+      prepare("#{task["fix"]}^", dir)
+      FileUtils.cp_r("#{condition_dir}/.", dir)
+      sh!("git add -A && git -c user.name=replay -c user.email=replay@example.com commit --quiet --allow-empty -m condition", chdir: dir)
+
+      fake_gh_dir = File.join(dir, "..", "fakebin-#{index + 1}")
+      write_fake_gh(fake_gh_dir)
+      started = Time.now
+      command = [ "claude", "-p", task["prompt"], "--output-format", "json", "--permission-mode", "acceptEdits", "--allowedTools", ALLOWED_TOOLS.join(" ") ].shelljoin
+      output, = sh(command, chdir: dir, env: { "PATH" => "#{fake_gh_dir}:#{ENV["PATH"]}" })
+      agent = JSON.parse(output[/\{.*\}/m] || "{}")
+      File.write(File.join(dir, "..", "final-message-#{index + 1}.md"), agent["result"].to_s)
+
+      changed = sh!("git status --porcelain", chdir: dir).lines.map { |line| line[3..].strip }
+      added_tests = changed.grep(%r{\Atest/})
+      diff_lines = sh!("git add -A && git diff --cached --numstat", chdir: dir).lines.sum { |line| line.split.first(2).sum(&:to_i) }
+      install_hidden_tests(task, dir)
+      hidden = run_hidden_tests(task, dir)
+
+      record = {
+        task: task["id"], condition: condition, run: index + 1, at: started.iso8601,
+        hidden_passed: hidden.all? { |result| result[:passed] }, hidden: hidden,
+        added_tests: added_tests, diff_lines: diff_lines,
+        cost_usd: agent["total_cost_usd"]&.round(4), turns: agent["num_turns"], duration_s: (Time.now - started).round,
+        usage: agent["usage"]
+      }
+      File.open(RESULTS, "a") { |file| file.puts(record.to_json) }
+      puts "#{task["id"]} #{condition} ##{index + 1}: hidden #{record[:hidden_passed] ? "PASS" : "fail"}, tests added: #{added_tests.any?}, $#{record[:cost_usd]}"
+    end
+  end
+end
+
+def median(values)
+  sorted = values.compact.sort
+  sorted.empty? ? nil : sorted[sorted.size / 2]
+end
+
+def report
+  abort "No results yet in #{RESULTS}" unless File.exist?(RESULTS)
+
+  records = File.readlines(RESULTS).map { |line| JSON.parse(line) }
+  records.group_by { |record| record["condition"] }.each do |condition, rows|
+    pass_rate = rows.count { |row| row["hidden_passed"] }.fdiv(rows.size)
+    test_rate = rows.count { |row| row["added_tests"].any? }.fdiv(rows.size)
+    puts format("%-18s runs=%-3d hidden pass=%5.1f%%  added tests=%5.1f%%  median cost=$%.2f  median turns=%s",
+      condition, rows.size, pass_rate * 100, test_rate * 100, median(rows.map { |row| row["cost_usd"] }).to_f, median(rows.map { |row| row["turns"] }))
+    rows.group_by { |row| row["task"] }.each do |task, task_rows|
+      puts "  #{task.ljust(28)} #{task_rows.map { |row| row["hidden_passed"] ? "P" : "." }.join}"
+    end
+  end
+end
+
+FileUtils.mkdir_p(WORK)
+case ARGV.first
+when "validate" then validate
+when "run" then run_agent(ARGV.fetch(1) { abort "Usage: run CONDITION [RUNS] [TASK_ID]" }, ARGV.fetch(2, "3").to_i, ARGV[3])
+when "report" then report
+else abort "Usage: script/history_replay/run validate | run CONDITION [RUNS] [TASK_ID] | report"
+end

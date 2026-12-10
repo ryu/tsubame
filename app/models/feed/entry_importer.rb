@@ -15,6 +15,8 @@ module Feed::EntryImporter
       next if existing_guids.include?(attrs[:guid])
 
       entries.create!(attrs)
+    rescue ActiveRecord::RecordNotUnique
+      next
     rescue ActiveRecord::RecordInvalid => e
       Rails.logger.warn("Feed#fetch: failed to create entry for feed #{id}, guid #{attrs[:guid]}: #{e.message}")
     end

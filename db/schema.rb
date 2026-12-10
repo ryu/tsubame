@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_11_111901) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_140000) do
   create_table "admins", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -43,7 +43,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_11_111901) do
     t.integer "fetch_interval_minutes", default: 360, null: false
     t.datetime "last_fetched_at"
     t.string "last_modified"
-    t.datetime "next_fetch_at"
+    t.datetime "next_fetch_at", null: false
     t.string "site_url"
     t.integer "status", default: 0, null: false
     t.string "title"
@@ -51,6 +51,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_11_111901) do
     t.string "url", null: false
     t.index ["next_fetch_at"], name: "index_feeds_on_next_fetch_at"
     t.index ["url"], name: "index_feeds_on_url", unique: true
+    t.check_constraint "fetch_interval_minutes IN (10, 30, 60, 180, 360, 720, 1440)", name: "feeds_fetch_interval_offered"
+    t.check_constraint "status IN (0, 1)", name: "feeds_status_known"
   end
 
   create_table "folders", force: :cascade do |t|
@@ -60,6 +62,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_11_111901) do
     t.integer "user_id", null: false
     t.index ["user_id", "name"], name: "index_folders_on_user_id_and_name", unique: true
     t.index ["user_id"], name: "index_folders_on_user_id"
+  end
+
+  create_table "heartbeats", force: :cascade do |t|
+    t.string "name", null: false
+    t.datetime "beat_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_heartbeats_on_name", unique: true
+  end
+
+  create_table "incidents", force: :cascade do |t|
+    t.string "error_class", null: false
+    t.text "message"
+    t.string "source"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_incidents_on_created_at"
   end
 
   create_table "magic_links", force: :cascade do |t|
@@ -93,6 +112,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_11_111901) do
     t.index ["folder_id"], name: "index_subscriptions_on_folder_id"
     t.index ["user_id", "feed_id"], name: "index_subscriptions_on_user_id_and_feed_id", unique: true
     t.index ["user_id"], name: "index_subscriptions_on_user_id"
+    t.check_constraint "rate BETWEEN 0 AND 5", name: "subscriptions_rate_range"
   end
 
   create_table "user_entry_states", force: :cascade do |t|

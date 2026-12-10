@@ -11,6 +11,7 @@ class Feed < ApplicationRecord
   has_many :subscribers, through: :subscriptions, source: :user
 
   enum :status, { ok: 0, error: 1 }, default: :ok
+  attribute :next_fetch_at, default: -> { Time.current }
 
   validates :url, presence: true, uniqueness: true
   validate :url_must_be_http, if: -> { url.present? }
@@ -34,7 +35,7 @@ class Feed < ApplicationRecord
   before_save :set_next_fetch_at, if: :fetch_interval_minutes_changed?
 
   def self.subscribe(url)
-    new(url: url, next_fetch_at: Time.current)
+    new(url: url)
   end
 
   scope :due_for_fetch, -> { where(next_fetch_at: ..Time.current) }

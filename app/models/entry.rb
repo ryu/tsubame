@@ -1,5 +1,6 @@
 class Entry < ApplicationRecord
   include Entry::RssParser
+  include Entry::Expirable
 
   belongs_to :feed
   has_many :user_entry_states, dependent: :destroy
@@ -31,7 +32,7 @@ class Entry < ApplicationRecord
     uri.path = uri.path.chomp("/") if uri.path.length > 1
 
     uri.to_s
-  rescue URI::InvalidURIError
+  rescue URI::Error
     nil
   end
 
@@ -42,7 +43,7 @@ class Entry < ApplicationRecord
     return nil unless uri.is_a?(URI::HTTP) || uri.is_a?(URI::HTTPS)
 
     url
-  rescue URI::InvalidURIError
+  rescue URI::Error
     nil
   end
 

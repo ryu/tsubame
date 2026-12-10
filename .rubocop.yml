@@ -3,6 +3,11 @@ inherit_gem: { rubocop-rails-omakase: rubocop.yml }
 require:
   - ./lib/rubocop/cop/tsubame/space_inside_percent_array_brackets
   - ./lib/rubocop/cop/tsubame/prefer_empty_case
+  - ./lib/rubocop/cop/tsubame/no_string_raise
+  - ./lib/rubocop/cop/tsubame/no_broad_rescue
+  - ./lib/rubocop/cop/tsubame/bulk_write
+  - ./lib/rubocop/cop/tsubame/scoped_lookup
+  - ./lib/rubocop/cop/tsubame/render_status
 
 Tsubame/SpaceInsidePercentArrayBrackets:
   Enabled: true
@@ -14,3 +19,43 @@ Tsubame/PreferEmptyCase:
     - app/models/feed/fetching.rb
     - app/models/feed/entry_importer.rb
     - app/controllers/users_controller.rb
+
+Tsubame/NoStringRaise:
+  Enabled: true
+  Include:
+    - app/**/*.rb
+    - lib/**/*.rb
+    - lib/**/*.rake
+
+Tsubame/NoBroadRescue:
+  Enabled: true
+  Include:
+    - app/**/*.rb
+    - lib/**/*.rb
+    - lib/**/*.rake
+
+Tsubame/BulkWrite:
+  Enabled: true
+  Include:
+    - app/**/*.rb
+    - lib/**/*.rb
+    - lib/**/*.rake
+  Exclude:
+    - app/models/entry/expirable.rb
+    - app/models/magic_link.rb
+    - app/models/user.rb
+    - app/models/feed/entry_importer.rb
+    - lib/tasks/sync_duplicate_read_states.rake
+
+Tsubame/ScopedLookup:
+  Enabled: true
+  Include:
+    - app/controllers/**/*.rb
+    - app/channels/**/*.rb
+
+Tsubame/RenderStatus:
+  Enabled: true
+  Include:
+    - app/controllers/**/*.rb
+  Exclude:
+    - app/controllers/entry_pins_controller.rb

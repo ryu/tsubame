@@ -1,0 +1,49 @@
+#!/usr/bin/env ruby
+require "fileutils"
+require "open3"
+require "shellwords"
+require "yaml"
+
+ROOT = File.expand_path("../..", __dir__)
+MUTATIONS = YAML.load_file(File.join(__dir__, "mutations.yml"))
+COPY = ENV.fetch("MUTATION_SAMPLE_DIR", File.join(ROOT, "tmp/mutation_sample"))
+
+def sh(command, chdir:)
+  output, status = Open3.capture2e(command, chdir: chdir)
+  [ output, status.success? ]
+end
+
+FileUtils.rm_rf(COPY)
+FileUtils.mkdir_p(COPY)
+files = Open3.capture2("git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", chdir: ROOT).first.split("\0")
+files.each do |path|
+  next unless File.file?(File.join(ROOT, path))
+
+  FileUtils.mkdir_p(File.join(COPY, File.dirname(path)))
+  FileUtils.cp(File.join(ROOT, path), File.join(COPY, path))
+end
+output, ok = sh("bin/rails db:test:prepare", chdir: COPY)
+abort output unless ok
+
+baseline_tests = MUTATIONS.flat_map { |mutation| mutation["tests"].split }.uniq.join(" ")
+output, ok = sh("bin/rails test #{baseline_tests}", chdir: COPY)
+abort "The selected tests fail without any mutation:\n#{output}" unless ok
+
+survivors = MUTATIONS.each_with_index.filter_map do |mutation, index|
+  path = File.join(COPY, mutation["file"])
+  source = File.read(path)
+  abort "Mutation #{index} no longer applies: #{mutation["from"].inspect} is not in #{mutation["file"]}" unless source.include?(mutation["from"])
+
+  File.write(path, source.sub(mutation["from"], mutation["to"]))
+  _, survived = sh("bin/rails test #{mutation["tests"]}", chdir: COPY)
+  File.write(path, source)
+
+  puts "#{survived ? "SURVIVED" : "killed  "} #{mutation["file"]}: #{mutation["from"].strip.lines.first.strip[0, 70]}"
+  mutation if survived
+end
+
+if survivors.any?
+  abort "\n#{survivors.size} of #{MUTATIONS.size} mutations survived. Add a test that fails for each one."
+else
+  puts "\nAll #{MUTATIONS.size} mutations were killed."
+end

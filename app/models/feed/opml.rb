@@ -9,8 +9,9 @@ module Feed::Opml
   class_methods do
     def import_from_opml(xml_content, user:)
       ensure_xml!(xml_content)
+      reject_entity_declarations!(xml_content)
 
-      doc = REXML::Document.new(xml_content, entity_expansion_text_limit: 0)
+      doc = REXML::Document.new(xml_content)
       existing_feed_urls = user.subscriptions.joins(:feed).pluck("feeds.url").to_set
       state = { added: 0, skipped: 0, existing_urls: existing_feed_urls, user: user }
 
@@ -59,6 +60,10 @@ module Feed::Opml
       raise ImportError, "XMLファイルを選択してください。"
     end
 
+    def reject_entity_declarations!(content)
+      raise ImportError, "OPMLファイルの形式が正しくありません。" if utf8(content).match?(/<!ENTITY/i)
+    end
+
     def utf8(content) = content.to_s.dup.force_encoding(Encoding::UTF_8).scrub
 
     def import_outlines(element, state)
@@ -84,7 +89,6 @@ module Feed::Opml
         f.title = raw_title ? CGI.unescapeHTML(raw_title) : nil
         f.site_url = outline.attributes["htmlUrl"]
         f.status = :ok
-        f.next_fetch_at = Time.current
       end
       state[:user].subscribe_to(feed)
       state[:existing_urls] << url

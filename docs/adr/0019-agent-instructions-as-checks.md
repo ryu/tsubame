@@ -9,8 +9,8 @@ CLAUDE.md・`.claude/rules/dhh_style.md`・`/delete-comment` スキル・設計�
 
 ## 決定
 
-- 機械的に判定できる規約は `test/conventions/`・`lib/rubocop/cop/tsubame/`・`bin/lint-comments` に置き、`bin/ci` で落とす。既存の違反は許可リストに載せ、増やさない
-- エージェントが変更を残したまま終わるときは、`.claude/settings.json` の Stop フック（`bin/agent-stop-check`）が lint を回し、失敗したら止める
+- 機械的に判定できる規約は `test/conventions/`・`lib/rubocop/cop/tsubame/`・`bin/lint-comments` に置き、`bin/ci` で落とす。既存の違反は許可リストに載せ、増やさない。cop は `test/lint/tsubame_cops_test.rb` で、違反を検出できることを確かめる
+- エージェントが変更を残したまま終わるときは、`.claude/settings.json` の Stop フック（`bin/agent-stop-check`）が lint と unit テスト（約 2 秒）を回し、失敗したら止める
 - 本文の指示は、アブレーション評価（ブラインド採点、条件ごとに 3 回）で中央値が 2 点以上改善したものだけを残す。2026-12-10 の評価では、dhh_style.md・`/delete-comment`・ドメイン前提の各層が、いずれも基準に届かなかったので削除し、CLAUDE.md は 2 行にした
 
 ## 結果

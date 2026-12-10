@@ -4,7 +4,6 @@ class StructureTest < ActiveSupport::TestCase
   STANDARD_ACTIONS = %w[ index show new create edit update destroy ].freeze
   CUSTOM_ACTION_DEBT = %w[ entries#pinned ].freeze
   BOOLEAN_COLUMN_DEBT = %w[ user_entry_states.pinned ].freeze
-  FAT_JOB_DEBT = %w[ CleanupEntriesJob ].freeze
   BANNED_GEMS = %w[
     devise pundit cancancan sidekiq redis resque view_component graphql graphql-ruby
     factory_bot factory_bot_rails rspec-core rspec-rails tailwindcss-rails
@@ -62,7 +61,7 @@ class StructureTest < ActiveSupport::TestCase
   end
 
   test "jobs only delegate to a model" do
-    fat = ApplicationJob.descendants.reject { |job| FAT_JOB_DEBT.include?(job.name) }.select do |job|
+    fat = ApplicationJob.descendants.select do |job|
       statements_in(job.instance_method(:perform)) > 1
     end
 
