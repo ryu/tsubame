@@ -9,7 +9,8 @@ payload=$(cat)
 failures=""
 lint=$(bin/lint-comments 2>&1) || failures+=$'\n'"bin/lint-comments:"$'\n'"$lint"
 style=$(bin/rubocop --format quiet 2>&1) || failures+=$'\n'"bin/rubocop:"$'\n'"$style"
+tests=$(bin/rails test 2>&1) || failures+=$'\n'"bin/rails test:"$'\n'"$(printf '%s' "$tests" | grep -E -A15 '^(Failure|Error):' | head -80)"
 [ -z "$failures" ] && exit 0
 
-jq -nc --arg r "Uncommitted changes fail fast checks. Fix them, then run bin/ci before finishing.$failures" \
+jq -nc --arg r "Uncommitted changes fail fast checks (lint and unit tests). Fix them, then run bin/ci before finishing.$failures" \
   '{decision: "block", reason: $r}'

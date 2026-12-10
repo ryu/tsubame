@@ -70,7 +70,7 @@ module Feed::Fetching
     redirect_count = 0
 
     loop do
-      raise "Too many redirects" if redirect_count >= MAX_REDIRECTS
+      raise "Too many redirects" if redirect_count > MAX_REDIRECTS
 
       uri = URI.parse(current_url)
       resolved_ip = validate_url_safety!(uri)

@@ -1,0 +1,1477 @@
+{
+  "simplecov_history": {
+    "format_version": 1,
+    "entries": [
+      {
+        "created_at": "2026-12-10T12:57:52Z",
+        "branch": "agent-reliability-roadmap",
+        "commit": "3e08c23829ec06ab2de85f9657d28fc08693609f",
+        "totals": {
+          "line": 97.03,
+          "branch": 85.71
+        },
+        "groups": {
+          "Channels": {
+            "line": 66.66,
+            "branch": 0.0
+          },
+          "Controllers": {
+            "line": 97.37,
+            "branch": 88.88
+          },
+          "Helpers": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "Jobs": {
+            "line": 95.23,
+            "branch": 100.0
+          },
+          "Mailers": {
+            "line": 75.0,
+            "branch": 100.0
+          },
+          "Models": {
+            "line": 97.79,
+            "branch": 85.57
+          }
+        },
+        "files": {
+          "app/channels/application_cable/connection.rb": {
+            "line": 66.66,
+            "branch": 0.0
+          },
+          "app/controllers/application_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/concerns/authentication.rb": {
+            "line": 96.55,
+            "branch": 75.0
+          },
+          "app/controllers/entries_controller.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "app/controllers/entry_mark_as_reads_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/entry_pins_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/feed_exports_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/feed_fetches_controller.rb": {
+            "line": 85.71,
+            "branch": 100.0
+          },
+          "app/controllers/feed_imports_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/feed_mark_as_reads_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/feeds_controller.rb": {
+            "line": 94.64,
+            "branch": 92.85
+          },
+          "app/controllers/folders_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/home_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/magic_link_consumptions_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/magic_links_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/mission_control_controller.rb": {
+            "line": 100.0,
+            "branch": 75.0
+          },
+          "app/controllers/pinned_entry_opens_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/sessions_controller.rb": {
+            "line": 88.23,
+            "branch": 100.0
+          },
+          "app/controllers/users_controller.rb": {
+            "line": 100.0,
+            "branch": 93.75
+          },
+          "app/helpers/application_helper.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/application_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/cleanup_entries_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/fetch_feed_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/fetch_feeds_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/health_report_job.rb": {
+            "line": 75.0,
+            "branch": 100.0
+          },
+          "app/mailers/application_mailer.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/mailers/magic_link_mailer.rb": {
+            "line": 40.0,
+            "branch": 100.0
+          },
+          "app/mailers/ops_mailer.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/admin.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/current.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/entry.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/entry/expirable.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/entry/rss_parser.rb": {
+            "line": 90.74,
+            "branch": 74.0
+          },
+          "app/models/feed.rb": {
+            "line": 100.0,
+            "branch": 83.33
+          },
+          "app/models/feed/autodiscovery.rb": {
+            "line": 100.0,
+            "branch": 89.28
+          },
+          "app/models/feed/entry_importer.rb": {
+            "line": 95.0,
+            "branch": 78.57
+          },
+          "app/models/feed/fetching.rb": {
+            "line": 95.49,
+            "branch": 81.57
+          },
+          "app/models/feed/opml.rb": {
+            "line": 100.0,
+            "branch": 91.66
+          },
+          "app/models/feed/ssrf_protection.rb": {
+            "line": 94.44,
+            "branch": 100.0
+          },
+          "app/models/feed/subscribable.rb": {
+            "line": 95.23,
+            "branch": 100.0
+          },
+          "app/models/folder.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/folder_group.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/health_report.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/heartbeat.rb": {
+            "line": 100.0,
+            "branch": 83.33
+          },
+          "app/models/incident.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/incident/recorder.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/magic_link.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/session.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/subscription.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/user.rb": {
+            "line": 98.48,
+            "branch": 90.0
+          },
+          "app/models/user_entry_state.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          }
+        }
+      },
+      {
+        "created_at": "2026-12-10T12:58:03Z",
+        "branch": "agent-reliability-roadmap",
+        "commit": "3e08c23829ec06ab2de85f9657d28fc08693609f",
+        "totals": {
+          "line": 97.03,
+          "branch": 85.71
+        },
+        "groups": {
+          "Channels": {
+            "line": 66.66,
+            "branch": 0.0
+          },
+          "Controllers": {
+            "line": 97.37,
+            "branch": 88.88
+          },
+          "Helpers": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "Jobs": {
+            "line": 95.23,
+            "branch": 100.0
+          },
+          "Mailers": {
+            "line": 75.0,
+            "branch": 100.0
+          },
+          "Models": {
+            "line": 97.79,
+            "branch": 85.57
+          }
+        },
+        "files": {
+          "app/channels/application_cable/connection.rb": {
+            "line": 66.66,
+            "branch": 0.0
+          },
+          "app/controllers/application_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/concerns/authentication.rb": {
+            "line": 96.55,
+            "branch": 75.0
+          },
+          "app/controllers/entries_controller.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "app/controllers/entry_mark_as_reads_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/entry_pins_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/feed_exports_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/feed_fetches_controller.rb": {
+            "line": 85.71,
+            "branch": 100.0
+          },
+          "app/controllers/feed_imports_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/feed_mark_as_reads_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/feeds_controller.rb": {
+            "line": 94.64,
+            "branch": 92.85
+          },
+          "app/controllers/folders_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/home_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/magic_link_consumptions_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/magic_links_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/mission_control_controller.rb": {
+            "line": 100.0,
+            "branch": 75.0
+          },
+          "app/controllers/pinned_entry_opens_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/sessions_controller.rb": {
+            "line": 88.23,
+            "branch": 100.0
+          },
+          "app/controllers/users_controller.rb": {
+            "line": 100.0,
+            "branch": 93.75
+          },
+          "app/helpers/application_helper.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/application_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/cleanup_entries_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/fetch_feed_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/fetch_feeds_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/health_report_job.rb": {
+            "line": 75.0,
+            "branch": 100.0
+          },
+          "app/mailers/application_mailer.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/mailers/magic_link_mailer.rb": {
+            "line": 40.0,
+            "branch": 100.0
+          },
+          "app/mailers/ops_mailer.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/admin.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/current.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/entry.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/entry/expirable.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/entry/rss_parser.rb": {
+            "line": 90.74,
+            "branch": 74.0
+          },
+          "app/models/feed.rb": {
+            "line": 100.0,
+            "branch": 83.33
+          },
+          "app/models/feed/autodiscovery.rb": {
+            "line": 100.0,
+            "branch": 89.28
+          },
+          "app/models/feed/entry_importer.rb": {
+            "line": 95.0,
+            "branch": 78.57
+          },
+          "app/models/feed/fetching.rb": {
+            "line": 95.49,
+            "branch": 81.57
+          },
+          "app/models/feed/opml.rb": {
+            "line": 100.0,
+            "branch": 91.66
+          },
+          "app/models/feed/ssrf_protection.rb": {
+            "line": 94.44,
+            "branch": 100.0
+          },
+          "app/models/feed/subscribable.rb": {
+            "line": 95.23,
+            "branch": 100.0
+          },
+          "app/models/folder.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/folder_group.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/health_report.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/heartbeat.rb": {
+            "line": 100.0,
+            "branch": 83.33
+          },
+          "app/models/incident.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/incident/recorder.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/magic_link.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/session.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/subscription.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/user.rb": {
+            "line": 98.48,
+            "branch": 90.0
+          },
+          "app/models/user_entry_state.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          }
+        }
+      },
+      {
+        "created_at": "2026-12-10T12:58:37Z",
+        "branch": "agent-reliability-roadmap",
+        "commit": "3e08c23829ec06ab2de85f9657d28fc08693609f",
+        "totals": {
+          "line": 97.03,
+          "branch": 85.71
+        },
+        "groups": {
+          "Channels": {
+            "line": 66.66,
+            "branch": 0.0
+          },
+          "Controllers": {
+            "line": 97.37,
+            "branch": 88.88
+          },
+          "Helpers": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "Jobs": {
+            "line": 95.23,
+            "branch": 100.0
+          },
+          "Mailers": {
+            "line": 75.0,
+            "branch": 100.0
+          },
+          "Models": {
+            "line": 97.79,
+            "branch": 85.57
+          }
+        },
+        "files": {
+          "app/channels/application_cable/connection.rb": {
+            "line": 66.66,
+            "branch": 0.0
+          },
+          "app/controllers/application_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/concerns/authentication.rb": {
+            "line": 96.55,
+            "branch": 75.0
+          },
+          "app/controllers/entries_controller.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "app/controllers/entry_mark_as_reads_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/entry_pins_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/feed_exports_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/feed_fetches_controller.rb": {
+            "line": 85.71,
+            "branch": 100.0
+          },
+          "app/controllers/feed_imports_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/feed_mark_as_reads_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/feeds_controller.rb": {
+            "line": 94.64,
+            "branch": 92.85
+          },
+          "app/controllers/folders_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/home_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/magic_link_consumptions_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/magic_links_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/mission_control_controller.rb": {
+            "line": 100.0,
+            "branch": 75.0
+          },
+          "app/controllers/pinned_entry_opens_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/sessions_controller.rb": {
+            "line": 88.23,
+            "branch": 100.0
+          },
+          "app/controllers/users_controller.rb": {
+            "line": 100.0,
+            "branch": 93.75
+          },
+          "app/helpers/application_helper.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/application_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/cleanup_entries_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/fetch_feed_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/fetch_feeds_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/health_report_job.rb": {
+            "line": 75.0,
+            "branch": 100.0
+          },
+          "app/mailers/application_mailer.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/mailers/magic_link_mailer.rb": {
+            "line": 40.0,
+            "branch": 100.0
+          },
+          "app/mailers/ops_mailer.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/admin.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/current.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/entry.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/entry/expirable.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/entry/rss_parser.rb": {
+            "line": 90.74,
+            "branch": 74.0
+          },
+          "app/models/feed.rb": {
+            "line": 100.0,
+            "branch": 83.33
+          },
+          "app/models/feed/autodiscovery.rb": {
+            "line": 100.0,
+            "branch": 89.28
+          },
+          "app/models/feed/entry_importer.rb": {
+            "line": 95.0,
+            "branch": 78.57
+          },
+          "app/models/feed/fetching.rb": {
+            "line": 95.49,
+            "branch": 81.57
+          },
+          "app/models/feed/opml.rb": {
+            "line": 100.0,
+            "branch": 91.66
+          },
+          "app/models/feed/ssrf_protection.rb": {
+            "line": 94.44,
+            "branch": 100.0
+          },
+          "app/models/feed/subscribable.rb": {
+            "line": 95.23,
+            "branch": 100.0
+          },
+          "app/models/folder.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/folder_group.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/health_report.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/heartbeat.rb": {
+            "line": 100.0,
+            "branch": 83.33
+          },
+          "app/models/incident.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/incident/recorder.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/magic_link.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/session.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/subscription.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/user.rb": {
+            "line": 98.48,
+            "branch": 90.0
+          },
+          "app/models/user_entry_state.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          }
+        }
+      },
+      {
+        "created_at": "2026-12-10T13:10:59Z",
+        "branch": "agent-reliability-roadmap",
+        "commit": "3e08c23829ec06ab2de85f9657d28fc08693609f",
+        "totals": {
+          "line": 97.25,
+          "branch": 86.94
+        },
+        "groups": {
+          "Channels": {
+            "line": 66.66,
+            "branch": 0.0
+          },
+          "Controllers": {
+            "line": 97.37,
+            "branch": 88.88
+          },
+          "Helpers": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "Jobs": {
+            "line": 95.23,
+            "branch": 100.0
+          },
+          "Mailers": {
+            "line": 75.0,
+            "branch": 100.0
+          },
+          "Models": {
+            "line": 98.11,
+            "branch": 87.14
+          }
+        },
+        "files": {
+          "app/channels/application_cable/connection.rb": {
+            "line": 66.66,
+            "branch": 0.0
+          },
+          "app/controllers/application_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/concerns/authentication.rb": {
+            "line": 96.55,
+            "branch": 75.0
+          },
+          "app/controllers/entries_controller.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "app/controllers/entry_mark_as_reads_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/entry_pins_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/feed_exports_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/feed_fetches_controller.rb": {
+            "line": 85.71,
+            "branch": 100.0
+          },
+          "app/controllers/feed_imports_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/feed_mark_as_reads_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/feeds_controller.rb": {
+            "line": 94.64,
+            "branch": 92.85
+          },
+          "app/controllers/folders_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/home_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/magic_link_consumptions_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/magic_links_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/mission_control_controller.rb": {
+            "line": 100.0,
+            "branch": 75.0
+          },
+          "app/controllers/pinned_entry_opens_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/sessions_controller.rb": {
+            "line": 88.23,
+            "branch": 100.0
+          },
+          "app/controllers/users_controller.rb": {
+            "line": 100.0,
+            "branch": 93.75
+          },
+          "app/helpers/application_helper.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/application_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/cleanup_entries_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/fetch_feed_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/fetch_feeds_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/health_report_job.rb": {
+            "line": 75.0,
+            "branch": 100.0
+          },
+          "app/mailers/application_mailer.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/mailers/magic_link_mailer.rb": {
+            "line": 40.0,
+            "branch": 100.0
+          },
+          "app/mailers/ops_mailer.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/admin.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/current.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/entry.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/entry/expirable.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/entry/rss_parser.rb": {
+            "line": 90.74,
+            "branch": 74.0
+          },
+          "app/models/feed.rb": {
+            "line": 100.0,
+            "branch": 83.33
+          },
+          "app/models/feed/autodiscovery.rb": {
+            "line": 100.0,
+            "branch": 89.28
+          },
+          "app/models/feed/entry_importer.rb": {
+            "line": 95.0,
+            "branch": 78.57
+          },
+          "app/models/feed/fetching.rb": {
+            "line": 97.29,
+            "branch": 86.84
+          },
+          "app/models/feed/opml.rb": {
+            "line": 100.0,
+            "branch": 91.66
+          },
+          "app/models/feed/ssrf_protection.rb": {
+            "line": 94.44,
+            "branch": 100.0
+          },
+          "app/models/feed/subscribable.rb": {
+            "line": 95.23,
+            "branch": 100.0
+          },
+          "app/models/folder.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/folder_group.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/health_report.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/heartbeat.rb": {
+            "line": 100.0,
+            "branch": 83.33
+          },
+          "app/models/incident.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/incident/recorder.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/magic_link.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/session.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/subscription.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/user.rb": {
+            "line": 98.48,
+            "branch": 100.0
+          },
+          "app/models/user_entry_state.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          }
+        }
+      },
+      {
+        "created_at": "2026-12-10T13:11:15Z",
+        "branch": "agent-reliability-roadmap",
+        "commit": "3e08c23829ec06ab2de85f9657d28fc08693609f",
+        "totals": {
+          "line": 97.25,
+          "branch": 86.94
+        },
+        "groups": {
+          "Channels": {
+            "line": 66.66,
+            "branch": 0.0
+          },
+          "Controllers": {
+            "line": 97.37,
+            "branch": 88.88
+          },
+          "Helpers": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "Jobs": {
+            "line": 95.23,
+            "branch": 100.0
+          },
+          "Mailers": {
+            "line": 75.0,
+            "branch": 100.0
+          },
+          "Models": {
+            "line": 98.11,
+            "branch": 87.14
+          }
+        },
+        "files": {
+          "app/channels/application_cable/connection.rb": {
+            "line": 66.66,
+            "branch": 0.0
+          },
+          "app/controllers/application_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/concerns/authentication.rb": {
+            "line": 96.55,
+            "branch": 75.0
+          },
+          "app/controllers/entries_controller.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "app/controllers/entry_mark_as_reads_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/entry_pins_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/feed_exports_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/feed_fetches_controller.rb": {
+            "line": 85.71,
+            "branch": 100.0
+          },
+          "app/controllers/feed_imports_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/feed_mark_as_reads_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/feeds_controller.rb": {
+            "line": 94.64,
+            "branch": 92.85
+          },
+          "app/controllers/folders_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/home_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/magic_link_consumptions_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/magic_links_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/mission_control_controller.rb": {
+            "line": 100.0,
+            "branch": 75.0
+          },
+          "app/controllers/pinned_entry_opens_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/sessions_controller.rb": {
+            "line": 88.23,
+            "branch": 100.0
+          },
+          "app/controllers/users_controller.rb": {
+            "line": 100.0,
+            "branch": 93.75
+          },
+          "app/helpers/application_helper.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/application_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/cleanup_entries_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/fetch_feed_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/fetch_feeds_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/health_report_job.rb": {
+            "line": 75.0,
+            "branch": 100.0
+          },
+          "app/mailers/application_mailer.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/mailers/magic_link_mailer.rb": {
+            "line": 40.0,
+            "branch": 100.0
+          },
+          "app/mailers/ops_mailer.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/admin.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/current.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/entry.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/entry/expirable.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/entry/rss_parser.rb": {
+            "line": 90.74,
+            "branch": 74.0
+          },
+          "app/models/feed.rb": {
+            "line": 100.0,
+            "branch": 83.33
+          },
+          "app/models/feed/autodiscovery.rb": {
+            "line": 100.0,
+            "branch": 89.28
+          },
+          "app/models/feed/entry_importer.rb": {
+            "line": 95.0,
+            "branch": 78.57
+          },
+          "app/models/feed/fetching.rb": {
+            "line": 97.29,
+            "branch": 86.84
+          },
+          "app/models/feed/opml.rb": {
+            "line": 100.0,
+            "branch": 91.66
+          },
+          "app/models/feed/ssrf_protection.rb": {
+            "line": 94.44,
+            "branch": 100.0
+          },
+          "app/models/feed/subscribable.rb": {
+            "line": 95.23,
+            "branch": 100.0
+          },
+          "app/models/folder.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/folder_group.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/health_report.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/heartbeat.rb": {
+            "line": 100.0,
+            "branch": 83.33
+          },
+          "app/models/incident.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/incident/recorder.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/magic_link.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/session.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/subscription.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/user.rb": {
+            "line": 98.48,
+            "branch": 100.0
+          },
+          "app/models/user_entry_state.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          }
+        }
+      },
+      {
+        "created_at": "2026-12-10T13:17:00Z",
+        "branch": "agent-reliability-roadmap",
+        "commit": "3e08c23829ec06ab2de85f9657d28fc08693609f",
+        "totals": {
+          "line": 97.25,
+          "branch": 86.94
+        },
+        "groups": {
+          "Channels": {
+            "line": 66.66,
+            "branch": 0.0
+          },
+          "Controllers": {
+            "line": 97.37,
+            "branch": 88.88
+          },
+          "Helpers": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "Jobs": {
+            "line": 95.23,
+            "branch": 100.0
+          },
+          "Mailers": {
+            "line": 75.0,
+            "branch": 100.0
+          },
+          "Models": {
+            "line": 98.11,
+            "branch": 87.14
+          }
+        },
+        "files": {
+          "app/channels/application_cable/connection.rb": {
+            "line": 66.66,
+            "branch": 0.0
+          },
+          "app/controllers/application_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/concerns/authentication.rb": {
+            "line": 96.55,
+            "branch": 75.0
+          },
+          "app/controllers/entries_controller.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "app/controllers/entry_mark_as_reads_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/entry_pins_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/feed_exports_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/feed_fetches_controller.rb": {
+            "line": 85.71,
+            "branch": 100.0
+          },
+          "app/controllers/feed_imports_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/feed_mark_as_reads_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/feeds_controller.rb": {
+            "line": 94.64,
+            "branch": 92.85
+          },
+          "app/controllers/folders_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/home_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/magic_link_consumptions_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/magic_links_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/mission_control_controller.rb": {
+            "line": 100.0,
+            "branch": 75.0
+          },
+          "app/controllers/pinned_entry_opens_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/sessions_controller.rb": {
+            "line": 88.23,
+            "branch": 100.0
+          },
+          "app/controllers/users_controller.rb": {
+            "line": 100.0,
+            "branch": 93.75
+          },
+          "app/helpers/application_helper.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/application_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/cleanup_entries_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/fetch_feed_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/fetch_feeds_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/health_report_job.rb": {
+            "line": 75.0,
+            "branch": 100.0
+          },
+          "app/mailers/application_mailer.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/mailers/magic_link_mailer.rb": {
+            "line": 40.0,
+            "branch": 100.0
+          },
+          "app/mailers/ops_mailer.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/admin.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/current.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/entry.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/entry/expirable.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/entry/rss_parser.rb": {
+            "line": 90.74,
+            "branch": 74.0
+          },
+          "app/models/feed.rb": {
+            "line": 100.0,
+            "branch": 83.33
+          },
+          "app/models/feed/autodiscovery.rb": {
+            "line": 100.0,
+            "branch": 89.28
+          },
+          "app/models/feed/entry_importer.rb": {
+            "line": 95.0,
+            "branch": 78.57
+          },
+          "app/models/feed/fetching.rb": {
+            "line": 97.29,
+            "branch": 86.84
+          },
+          "app/models/feed/opml.rb": {
+            "line": 100.0,
+            "branch": 91.66
+          },
+          "app/models/feed/ssrf_protection.rb": {
+            "line": 94.44,
+            "branch": 100.0
+          },
+          "app/models/feed/subscribable.rb": {
+            "line": 95.23,
+            "branch": 100.0
+          },
+          "app/models/folder.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/folder_group.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/health_report.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/heartbeat.rb": {
+            "line": 100.0,
+            "branch": 83.33
+          },
+          "app/models/incident.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/incident/recorder.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/magic_link.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/session.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/subscription.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/user.rb": {
+            "line": 98.48,
+            "branch": 100.0
+          },
+          "app/models/user_entry_state.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          }
+        }
+      }
+    ]
+  }
+}

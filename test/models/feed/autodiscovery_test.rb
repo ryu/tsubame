@@ -354,22 +354,10 @@ class Feed::AutodiscoveryTest < ActiveSupport::TestCase
   end
 
   test "discover_from raises Feed::SsrfError when hostname resolves to private IP" do
-    original_getaddress = Resolv.method(:getaddress)
-
-    Resolv.define_singleton_method(:getaddress) do |host|
-      if host == "internal.example.com"
-        "192.168.1.100"
-      else
-        original_getaddress.call(host)
-      end
-    end
-
-    begin
+    with_resolved_address("internal.example.com", "192.168.1.100") do
       assert_raises(Feed::SsrfError) do
         Feed.new.discover_from("http://internal.example.com/feed.xml")
       end
-    ensure
-      Resolv.define_singleton_method(:getaddress, original_getaddress)
     end
   end
 

@@ -44,6 +44,18 @@ class Feed::OpmlTest < ActiveSupport::TestCase
     end
   end
 
+  test "rejects entity declarations instead of expanding them" do
+    xml = <<~XML
+      <?xml version="1.0"?>
+      <!DOCTYPE opml [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;">]>
+      <opml version="1.0"><body><outline text="&b;" xmlUrl="https://example.com/entity.xml"/></body></opml>
+    XML
+
+    assert_no_difference "Feed.count" do
+      assert_raises(Feed::Opml::ImportError) { Feed.import_from_opml(xml, user: @user) }
+    end
+  end
+
   private
     def with_bom(xml, encoding) = "\xEF\xBB\xBF#{xml}".dup.force_encoding(encoding)
 end

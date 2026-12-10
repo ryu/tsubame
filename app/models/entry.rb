@@ -1,5 +1,6 @@
 class Entry < ApplicationRecord
   include Entry::RssParser
+  include Entry::Expirable
 
   belongs_to :feed
   has_many :user_entry_states, dependent: :destroy

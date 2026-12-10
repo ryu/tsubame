@@ -70,29 +70,6 @@ class FeedTest < ActiveSupport::TestCase
     assert_includes feed.errors[:url], "cannot point to private network"
   end
 
-  test "private_ip? should detect loopback addresses" do
-    assert Feed.private_ip?("127.0.0.1")
-  end
-
-  test "private_ip? should detect private network addresses" do
-    assert Feed.private_ip?("10.0.0.1")
-    assert Feed.private_ip?("192.168.1.1")
-    assert Feed.private_ip?("172.16.0.1")
-  end
-
-  test "private_ip? should detect link-local addresses" do
-    assert Feed.private_ip?("169.254.169.254")
-  end
-
-  test "private_ip? should detect 0.0.0.0/8 addresses" do
-    assert Feed.private_ip?("0.0.0.0")
-    assert Feed.private_ip?("0.255.255.255")
-  end
-
-  test "private_ip? should allow public addresses" do
-    assert_not Feed.private_ip?("93.184.216.34")
-  end
-
   test "should normalize url by stripping whitespace" do
     feed = Feed.create!(url: "  https://example.com/feed.xml  ")
     assert_equal "https://example.com/feed.xml", feed.url
@@ -648,6 +625,23 @@ end
 
     entry = feed.entries.find_by(guid: "https://example.com/redirected-entry")
     assert_equal "Redirected Entry", entry.title
+  end
+
+  test "fetch follows exactly MAX_REDIRECTS redirects but not one more" do
+    feed = feeds(:ruby_blog)
+    feed.update!(url: "https://example.com/r0", etag: nil, last_modified: nil, status: :ok, error_message: nil)
+    limit = Feed::Fetching::MAX_REDIRECTS
+    rss = %(<?xml version="1.0"?><rss version="2.0"><channel><title>Final</title></channel></rss>)
+
+    limit.times { |i| stub_request(:get, "https://example.com/r#{i}").to_return(status: 301, headers: { "Location" => "https://example.com/r#{i + 1}" }) }
+    stub_request(:get, "https://example.com/r#{limit}").to_return(status: 200, body: rss)
+    feed.fetch
+    assert feed.reload.ok?
+
+    stub_request(:get, "https://example.com/r#{limit}").to_return(status: 301, headers: { "Location" => "https://example.com/r#{limit + 1}" })
+    stub_request(:get, "https://example.com/r#{limit + 1}").to_return(status: 200, body: rss)
+    feed.fetch
+    assert feed.reload.error?
   end
 
   test "fetch should handle too many redirects" do

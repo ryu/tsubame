@@ -1,4 +1,5 @@
 CI.run do
+  step "Setup: Lockfile matches Gemfile", "env BUNDLE_FROZEN=true bundle install --quiet"
   step "Setup", "bin/setup --skip-server"
 
   step "Style: Ruby", "bin/rubocop"
