@@ -22,7 +22,7 @@ class Entry < ApplicationRecord
 
     if uri.query.present?
       cleaned_params = URI.decode_www_form(uri.query).reject do |key, _|
-        key.match?(/\Autm_/i) || %w[fbclid gclid].include?(key.downcase)
+        key.match?(/\Autm_/i) || %w[ fbclid gclid ].include?(key.downcase)
       end
       uri.query = cleaned_params.empty? ? nil : URI.encode_www_form(cleaned_params)
     end

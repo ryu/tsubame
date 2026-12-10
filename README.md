@@ -78,11 +78,7 @@ kamal deploy
 
 ## ドキュメント
 
-- [docs/architecture.md](docs/architecture.md) — アーキテクチャ概要
-- [docs/data_model.md](docs/data_model.md) — データモデル定義
-- [docs/keyboard_shortcuts.md](docs/keyboard_shortcuts.md) — キーボードショートカット一覧
-- [docs/feed_crawling.md](docs/feed_crawling.md) — フィードクロール設計
-- [docs/magic_link_auth.md](docs/magic_link_auth.md) — マジックリンク認証の設計
+- [docs/adr/](docs/adr/README.md) — 設計判断の記録（ADR）
 - [docs/deployment.md](docs/deployment.md) — デプロイ手順
 - [docs/backup.md](docs/backup.md) — バックアップ手順
 

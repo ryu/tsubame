@@ -3,7 +3,6 @@
 ".gitattributes": 3
 ".github/workflows/ci.yml": 16
 ".gitignore": 13
-".rubocop.yml": 6
 Dockerfile: 24
 Gemfile: 20
 Rakefile: 2
