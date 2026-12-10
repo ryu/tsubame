@@ -28,15 +28,13 @@ class Feed::SsrfProtectionTest < ActiveSupport::TestCase
   end
 
   test "agrees with IPAddr's own private, loopback and link-local predicates" do
-    random = Random.new(ENV.fetch("PROPERTY_SEED", 1234).to_i)
-    disagreements = 5_000.times.filter_map do
+    for_all(runs: 5_000) do |random|
       ip = random_address(random)
       native = ip.ipv4_mapped? ? ip.native : ip
       reference = native.private? || native.loopback? || native.link_local?
-      ip.to_s if reference && !Feed.blocked_ip_address?(ip)
-    end
 
-    assert_empty disagreements
+      assert Feed.blocked_ip_address?(ip), "#{ip} is private, loopback or link-local but not blocked" if reference
+    end
   end
 
   test "rejects hosts that resolve to an IPv4-mapped loopback address at fetch time" do

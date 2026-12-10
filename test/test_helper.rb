@@ -5,7 +5,7 @@ if ENV["COVERAGE"]
   SimpleCov.start "rails" do
     enable_coverage :branch
     add_filter %w[ /test/ /config/ /db/ /lib/rubocop/ ]
-    minimum_coverage line: 97, branch: 85
+    minimum_coverage line: 97, branch: 86
   end
 end
 
@@ -13,6 +13,8 @@ require_relative "../config/environment"
 require "rails/test_help"
 require_relative "test_helpers/session_test_helper"
 require_relative "test_helpers/dns_test_helper"
+require_relative "test_helpers/property_test_helper"
+require_relative "test_helpers/http_test_server"
 require "webmock/minitest"
 
 WebMock.disable_net_connect!(allow_localhost: true)
@@ -29,5 +31,6 @@ module ActiveSupport
     fixtures :all
 
     include DnsTestHelper
+    include PropertyTestHelper
   end
 end

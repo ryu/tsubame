@@ -60,6 +60,8 @@ bin/ci           # CI (rubocop, security audit, テスト)
 bin/rails test   # テストのみ
 bin/rubocop      # Lint のみ
 COVERAGE=1 bin/rails test                          # カバレッジ付き（下限は test/test_helper.rb）
+bin/container-smoke                                # 本番イメージを空のボリュームで起動して確かめる（Docker が必要）
+script/history_replay/run validate                 # 過去バグの再現評価の準備確認（script/history_replay/README.md）
 ```
 
 ## デプロイ

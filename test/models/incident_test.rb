@@ -17,6 +17,13 @@ class IncidentTest < ActiveSupport::TestCase
     end
   end
 
+  test "process exits from runners and signals are not incidents" do
+    assert_no_difference "Incident.count" do
+      Rails.error.report(SystemExit.new(0), handled: false, source: "application.runner.railties")
+      Rails.error.report(Interrupt.new, handled: false)
+    end
+  end
+
   test "summary groups incidents by source and class" do
     2.times { Incident.create!(error_class: "ArgumentError", source: "application.active_job") }
     Incident.create!(error_class: "FrozenError", source: nil)
