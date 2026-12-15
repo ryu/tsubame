@@ -292,8 +292,8 @@ GEM
     resend (1.22.0)
       base64
       httparty (>= 0.22.0)
-    rexml (3.4.4)
-    rss (0.3.3)
+    rexml (3.4.8)
+    rss (0.3.4)
       rexml
     rubocop (1.84.1)
       json (~> 2.3)
