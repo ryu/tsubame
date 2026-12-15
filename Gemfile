@@ -66,4 +66,4 @@ group :test do
   gem "simplecov", require: false
 end
 
-gem "resend", "~> 1.22"
+gem "resend", "~> 1.23"
