@@ -5,4 +5,4 @@
 
 ## 決定
 
-エントリの URL は、`link_to` の href と `window.open` にそのまま渡される。そこで `Entry#safe_url_for_link` は、http / https 以外のスキーム（`javascript:` など）や空の URL に対して nil を返す。フィードは任意の第三者が配信するものなので、URL は信頼しない。
+エントリの URL は、`link_to` の href と `window.open` にそのまま渡される。そこで `Entry#safe_url_for_link` は、http / https 以外のスキーム（`javascript:` など）や空の URL に対して nil を返す。フィードは任意の第三者が配信するものなので、URL は信頼しない。ビューで `entry.url` を直接使うと `test/conventions/adr_invariants_test.rb` が落ちる。

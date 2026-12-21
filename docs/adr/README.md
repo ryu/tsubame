@@ -2,7 +2,7 @@
 
 コードからは読み取れない判断を記録する。機械的に検査できる規約は ADR ではなく `test/conventions/` と `lib/rubocop/cop/tsubame/` に置く。コードコメントは書かず、ここに書く（[0001](0001-no-code-comments.md)）。
 
-新しい ADR は、連番の次の番号で `NNNN-kebab-case-title.md` として追加する。項目は「状態 / 記録日 / 背景 / 決定 / 結果」で、不要な項目は省いてよい。判断を覆すときは、元の ADR を消さずに状態を「廃止（NNNN で置き換え）」に変える。
+連番・索引・状態・記録日は `test/conventions/adr_invariants_test.rb` が検査する。判断を覆すときは、元の ADR を消さずに状態を「廃止（NNNN で置き換え）」に変える。
 
 | # | タイトル |
 |---|---|

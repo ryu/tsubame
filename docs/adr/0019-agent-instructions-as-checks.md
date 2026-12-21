@@ -12,8 +12,10 @@ CLAUDE.md・`.claude/rules/dhh_style.md`・`/delete-comment` スキル・設計�
 - 機械的に判定できる規約は `test/conventions/`・`lib/rubocop/cop/tsubame/`・`bin/lint-comments` に置き、`bin/ci` で落とす。既存の違反は許可リストに載せ、増やさない。cop は `test/lint/tsubame_cops_test.rb` で、違反を検出できることを確かめる
 - エージェントが変更を残したまま終わるときは、`.claude/settings.json` の Stop フック（`bin/agent-stop-check`）が lint と unit テスト（約 2 秒）を回し、失敗したら止める
 - 本文の指示は、アブレーション評価（ブラインド採点、条件ごとに 3 回）で中央値が 2 点以上改善したものだけを残す。2026-12-10 の評価では、dhh_style.md・`/delete-comment`・ドメイン前提の各層が、いずれも基準に届かなかったので削除し、CLAUDE.md は 2 行にした
+- 2026-12-21 の評価（unreachable-site と ssrf-special-purpose、各条件 3 回、`script/history_replay/`）では、全テキスト・ADR のみ・CLAUDE.md のみの中央値の差がどれも 2 点未満だったので、CLAUDE.md も削除した。「コミット前に `bin/ci`」は、`git commit` の前に `bin/ci` を走らせる PreToolUse フック（`bin/agent-commit-check`）に置き換えた。README・`docs/backup.md`・`docs/deployment.md` は一度も開かれなかった
 
 ## 結果
 
 - 規約を足したくなったら、まず検査として書けないかを考える。本文として足すなら、同じ手順で評価してから足す
-- ADR は本文の指示ではなく判断の記録として残す。評価では、ADR がない条件でも `bin/lint-comments` のメッセージから `docs/adr/` にたどり着いていた
+- ADR は本文の指示ではなく判断の記録として残す。評価では、ADR がない条件でも `bin/lint-comments` のメッセージから `docs/adr/` にたどり着いていた。2026-12-21 の評価でも、ADR を開かなかった実行が満点を取っており、効果は確かめられなかった
+- 評価で繰り返し出た失敗（ネットワーク例外の一覧を作り直して TLS や EOF を漏らす）は、`Tsubame/NetworkErrors` cop にした

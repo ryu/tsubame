@@ -8,6 +8,8 @@ require:
   - ./lib/rubocop/cop/tsubame/bulk_write
   - ./lib/rubocop/cop/tsubame/scoped_lookup
   - ./lib/rubocop/cop/tsubame/render_status
+  - ./lib/rubocop/cop/tsubame/outbound_http
+  - ./lib/rubocop/cop/tsubame/network_errors
 
 Tsubame/SpaceInsidePercentArrayBrackets:
   Enabled: true
@@ -59,3 +61,22 @@ Tsubame/RenderStatus:
     - app/controllers/**/*.rb
   Exclude:
     - app/controllers/entry_pins_controller.rb
+
+Tsubame/OutboundHttp:
+  Enabled: true
+  Include:
+    - app/**/*.rb
+    - lib/**/*.rb
+    - lib/**/*.rake
+    - script/**/*.rb
+  Exclude:
+    - lib/rubocop/**/*.rb
+
+Tsubame/NetworkErrors:
+  Enabled: true
+  Include:
+    - app/**/*.rb
+    - lib/**/*.rb
+    - lib/**/*.rake
+  Exclude:
+    - lib/rubocop/**/*.rb

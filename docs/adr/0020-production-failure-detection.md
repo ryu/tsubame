@@ -16,5 +16,5 @@
 
 ## 結果
 
-- 定期処理を足したら、`Heartbeat::EXPECTED_INTERVALS` にも足す
+- `config/recurring.yml` の定期処理が `Heartbeat::EXPECTED_INTERVALS` にあるハートビートを記録することは、`test/conventions/adr_invariants_test.rb` が検査する。`fetch_feeds` はまだ記録しておらず、`HEARTBEAT_DEBT` に載っている
 - アプリ全体が止まっているときは、このメールも届かない。外形監視（`/up`）は別に必要
