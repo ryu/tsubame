@@ -1,10 +1,99 @@
-#!/usr/bin/env bash
-set -uo pipefail
-cd "$(dirname "$0")/.."
+#!/usr/bin/env ruby
+require "json"
+require "open3"
+require "pathname"
+require "shellwords"
 
-command=$(jq -r '.tool_input.command // ""')
-printf '%s' "$command" | grep -Eq '(^|[;&|(]|&&)[[:space:]]*git([[:space:]]+-[cC][[:space:]]+[^[:space:]]+)*[[:space:]]+commit\b' || exit 0
+STAGE_EVERYTHING = %w[ -A --all -u --update . :/ * ].freeze
+COMMIT_EVERYTHING = /\A(--all|-[A-Za-z]*a[A-Za-z]*)\z/
 
-output=$(bin/ci 2>&1) && exit 0
-printf 'bin/ci must pass before committing. Fix these failures, then commit again:\n%s\n' "$(printf '%s' "$output" | grep -E '❌|Failure:|Error:|offense' -A8 | head -80)" >&2
-exit 2
+def without_heredoc_bodies(command)
+  terminator = nil
+  command.lines.filter_map do |line|
+    if terminator
+      terminator = nil if line.strip == terminator
+      next
+    end
+    terminator = line[/<<[-~]?\s*['"]?(\w+)['"]?/, 1]
+    line
+  end.join
+end
+
+def segments(command)
+  parts, current, quote, index = [], +"", nil, 0
+  while index < command.length
+    char, pair = command[index], command[index, 2]
+    if quote
+      quote = nil if char == quote
+      current << char
+    elsif char == "\\"
+      current << command[index, 2]
+      index += 1
+    elsif char == "'" || char == '"'
+      quote = char
+      current << char
+    elsif pair == "&&" || pair == "||"
+      parts << current
+      current = +""
+      index += 1
+    elsif ";|\n".include?(char)
+      parts << current
+      current = +""
+    else
+      current << char
+    end
+    index += 1
+  end
+  parts << current
+end
+
+def git_words(segment)
+  words = Shellwords.split(segment)
+  return unless words.first == "git"
+
+  index = 1
+  index += 2 while %w[ -c -C ].include?(words[index])
+  words[index..]
+rescue ArgumentError
+  nil
+end
+
+def covered?(path, pathspecs)
+  pathspecs.any? { |spec| path == spec || path.start_with?("#{spec.chomp("/")}/") || File.fnmatch?(spec, path, File::FNM_PATHNAME) }
+end
+
+def block(message)
+  warn message
+  exit 2
+end
+
+input = JSON.parse($stdin.read) rescue {}
+command = input.dig("tool_input", "command").to_s
+start = input["cwd"].to_s.empty? ? File.expand_path("..", __dir__) : input["cwd"]
+root, status = Open3.capture2("git", "-C", start, "rev-parse", "--show-toplevel")
+exit 0 unless status.success?
+root = root.strip
+
+commands = segments(without_heredoc_bodies(command)).filter_map { |segment| git_words(segment) }
+commit = commands.find { |words| words.first == "commit" }
+exit 0 unless commit
+
+adds = commands.select { |words| words.first == "add" }.map { |words| words[1..].reject { |word| word.start_with?("-") && !STAGE_EVERYTHING.include?(word) } }
+selective = adds.any? && adds.none? { |paths| (paths & STAGE_EVERYTHING).any? } && commit.grep(COMMIT_EVERYTHING).empty?
+if selective
+  pathspecs = adds.flatten.map { |spec| Pathname(File.expand_path(spec, start)).relative_path_from(Pathname(File.realpath(root))).to_s }
+  staged = Open3.capture2("git", "-C", root, "diff", "--cached", "--name-only").first.lines.map(&:strip)
+  stray = staged.reject { |path| covered?(path, pathspecs) }
+  block(<<~MSG) if stray.any?
+    This commit stages #{pathspecs.join(" ")}, but these files are already staged and would be committed too:
+    #{stray.map { |path| "  #{path}" }.join("\n")}
+    Unstage them (git restore --staged <path>) or add them to this git add on purpose, then commit again.
+  MSG
+end
+
+output, status = Open3.capture2e("bin/ci", chdir: root)
+exit 0 if status.success?
+
+failures = output.lines.each_with_index.select { |line, _| line.match?(/❌|Failure:|Error:|offense/) }
+  .flat_map { |_, index| output.lines[index, 9] }.uniq.first(80).join
+block("bin/ci must pass before committing. Fix these failures, then commit again:\n#{failures}")
