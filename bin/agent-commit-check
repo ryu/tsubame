@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+command=$(jq -r '.tool_input.command // ""')
+printf '%s' "$command" | grep -Eq '(^|[;&|(]|&&)[[:space:]]*git([[:space:]]+-[cC][[:space:]]+[^[:space:]]+)*[[:space:]]+commit\b' || exit 0
+
+output=$(bin/ci 2>&1) && exit 0
+printf 'bin/ci must pass before committing. Fix these failures, then commit again:\n%s\n' "$(printf '%s' "$output" | grep -E '❌|Failure:|Error:|offense' -A8 | head -80)" >&2
+exit 2

@@ -58,23 +58,20 @@ module Feed::Autodiscovery
     result_response = nil
     body = nil
 
-    http.request(request) do |response|
-      body = read_probe_body(response) if response.is_a?(Net::HTTPSuccess)
-      result_response = response
+    catch(:probe_full) do
+      http.request(request) do |response|
+        result_response = response
+        next unless response.is_a?(Net::HTTPSuccess)
+
+        body = +""
+        response.read_body do |chunk|
+          body << chunk
+          throw :probe_full if body.bytesize >= MAX_HTML_PROBE_SIZE
+        end
+      end
     end
 
     [ result_response, body && extract_head_section(body) ]
-  end
-
-  def read_probe_body(response)
-    body = +""
-    catch(:probe_full) do
-      response.read_body do |chunk|
-        body << chunk
-        throw :probe_full if body.bytesize >= MAX_HTML_PROBE_SIZE
-      end
-    end
-    body
   end
 
   def extract_head_section(body)

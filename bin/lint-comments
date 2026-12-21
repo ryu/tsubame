@@ -19,6 +19,7 @@ def language_of(path)
   when path.end_with?(".js") then :js
   when path.end_with?(".css") then :css
   when path.end_with?(".yml", ".yaml", ".sh", ".toml", "Dockerfile", ".gitignore", ".dockerignore", ".gitattributes") then :hash
+  when File.read(path, 64).to_s.match?(/\A#!.*\bruby\b/) then :ruby
   when File.read(path, 64).to_s.start_with?("#!") then :hash
   end
 end

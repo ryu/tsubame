@@ -42,6 +42,33 @@ class TsubameCopsTest < ActiveSupport::TestCase
     RUBY
   end
 
+  test "NetworkErrors flags hand-written lists of connection failures" do
+    assert_equal 5, offenses(RuboCop::Cop::Tsubame::NetworkErrors, <<~RUBY).size
+      CONNECTION_ERRORS = [ Net::OpenTimeout, Errno::ECONNREFUSED, Errno::EHOSTUNREACH ].freeze
+      UNREACHABLE_ERRORS = [ Net::ReadTimeout, Errno::ECONNRESET ]
+      NETWORK_ERRORS = [ Net::OpenTimeout, OpenSSL::SSL::SSLError, EOFError, Errno::ECONNREFUSED ].freeze
+      begin; discover; rescue Net::OpenTimeout, Errno::ECONNREFUSED => e; end
+      begin; discover; rescue ::OpenSSL::SSL::SSLError; end
+      begin; discover; rescue Feed::SsrfError, EOFError, Errno::ECONNRESET; end
+      begin; discover; rescue *Feed::Fetching::NETWORK_ERRORS => e; end
+      begin; fetch; rescue Net::OpenTimeout, Net::ReadTimeout => e; end
+      begin; resolve; rescue Resolv::ResolvError, SocketError; end
+    RUBY
+  end
+
+  test "OutboundHttp flags connections opened outside build_http" do
+    assert_equal 5, offenses(RuboCop::Cop::Tsubame::OutboundHttp, <<~RUBY).size
+      def fetch(uri) = Net::HTTP.get_response(uri)
+      def probe(uri) = Net::HTTP.start(uri.host, uri.port) { |http| http.head("/") }
+      def read(url) = URI.open(url).read
+      require "open-uri"
+      def client = Faraday.new(url: "https://example.com")
+      def build_http(uri, resolved_ip) = Net::HTTP.new(uri.host, uri.port)
+      def request(uri) = Net::HTTP::Get.new(uri)
+      def ok?(response) = response.is_a?(Net::HTTPSuccess)
+    RUBY
+  end
+
   test "RenderStatus flags templates rendered from write actions without a status" do
     result = offenses(RuboCop::Cop::Tsubame::RenderStatus, <<~RUBY, path: "app/controllers/example_controller.rb")
       class ExampleController

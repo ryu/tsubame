@@ -5,7 +5,7 @@ Fastladder 互換のパーソナルフィードリーダー。セルフホスト
 ## 主な機能
 
 - 3 ペイン UI（フィード一覧 / エントリ一覧 / エントリ本文）
-- Fastladder 互換キーボードショートカット（j/k/s/a/v/p/o/r/Shift+A）
+- Fastladder 互換キーボードショートカット（一覧はアプリ内で `?`）
 - OPML インポート・エクスポート
 - 定期フィードクロール（RSS 2.0 / Atom / RDF 対応）
 - エントリの既読管理・ピン留め
@@ -76,7 +76,7 @@ kamal deploy
 
 ## 技術スタック
 
-- Ruby 4.0.10 / Rails 8.1 / SQLite3
+- Ruby 4.0 / Rails 8.1 / SQLite3
 - Hotwire (Turbo + Stimulus) + Vanilla CSS
 - Solid Queue (バックグラウンドジョブ)
 - Kamal 2 (デプロイ)

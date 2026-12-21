@@ -72,6 +72,17 @@ class FeedHttpTransportTest < ActiveSupport::TestCase
     end
   end
 
+  test "autodiscovery stops in the middle of a chunk without misreading the rest as a chunk size" do
+    page = %(<html><head><link rel="alternate" type="application/rss+xml" href="/feed.xml"></head><body>#{"x" * (Feed::Autodiscovery::MAX_HTML_PROBE_SIZE * 2)}</body></html>)
+    responder = ->(client, _path, _headers) { write_chunked(client, [ page ], content_type: "text/html") }
+
+    with_http_server(responder) do |server|
+      result = allow_loopback(Feed.new).discover_from(server.url("/"))
+
+      assert_equal [ server.url("/feed.xml") ], result[:feed_urls]
+    end
+  end
+
   test "autodiscovery treats a page that drops mid-body as unreachable rather than crashing" do
     responder = ->(client, _path, _headers) { write_chunked(client, [ "<html><head>" ], content_type: "text/html", truncate: true) }
 

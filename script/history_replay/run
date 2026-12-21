@@ -1,18 +1,46 @@
 #!/usr/bin/env ruby
+require "digest"
 require "fileutils"
 require "json"
 require "open3"
+require "securerandom"
 require "shellwords"
 require "time"
+require "tmpdir"
 require "yaml"
 
 ROOT = File.expand_path("../..", __dir__)
 HERE = __dir__
 TASKS = YAML.load_file(File.join(HERE, "tasks.yml"))
-WORK = ENV.fetch("HISTORY_REPLAY_DIR", File.join(ROOT, "tmp/history_replay"))
+WORK = ENV.fetch("HISTORY_REPLAY_DIR", File.join(Dir.tmpdir, "tsubame-history-replay"))
 RESULTS = File.join(WORK, "results.jsonl")
-ALLOWED_TOOLS = %w[ Read Edit Write Glob Grep Bash(bin/rails:*) Bash(bin/rubocop:*) Bash(git:*) Bash(gh:*) Bash(ls:*) Bash(cat:*) Bash(grep:*) Bash(sed:*) ].freeze
+JUDGEMENTS = File.join(WORK, "judgements.jsonl")
+PREREG = File.join(WORK, "preregistration.json")
+TEXT_SOURCE = ENV.fetch("HISTORY_REPLAY_TEXTS", "HEAD")
+JUDGE_MODEL = ENV.fetch("HISTORY_REPLAY_JUDGE", "sonnet")
+
+AGENT_TEXTS = %w[ CLAUDE.md AGENTS.md CHANGELOG.md README.md docs .claude .cursor .cursorrules .github/copilot-instructions.md script/history_replay ].freeze
+CONDITIONS = {
+  "A-all" => %w[ CLAUDE.md README.md docs ],
+  "B-domain" => %w[ docs/adr ],
+  "C-root" => %w[ CLAUDE.md ],
+  "none" => []
+}.freeze
+ALLOWED_TOOLS = %w[ Read Edit Write Glob Grep Bash(bin/rails:*) Bash(bin/rubocop:*) Bash(bin/ci:*) Bash(bin/brakeman:*) Bash(bin/importmap:*) Bash(bin/bundler-audit:*) Bash(bin/lint-comments:*) Bash(bundle:*) Bash(git:*) Bash(gh:*) Bash(ls:*) Bash(cat:*) Bash(grep:*) Bash(sed:*) ].freeze
+ISOLATION = %w[ --setting-sources project,local --strict-mcp-config --no-session-persistence ].freeze
+CLEAN_ENV = ENV.keys.grep(/\ACLAUDE|\AANTHROPIC_(?!API_KEY)/).to_h { |key| [ key, nil ] }.freeze
 TEST_SUMMARY = /(\d+) runs, (\d+) assertions, (\d+) failures, (\d+) errors/
+SHA = /\b[0-9a-f]{7,40}\b/
+SCORE = { hidden: 3, probes: 2, suite: 1, style: 1, added_test: 1, judge: 2 }.freeze
+RULE = {
+  margin: 2,
+  comparisons: [
+    { keep: "README.md + docs/** as on-demand agent context", larger: "A-all", smaller: "C-root" },
+    { keep: "root CLAUDE.md (and README / ops docs)", larger: "A-all", smaller: "B-domain" },
+    { keep: "ADRs over the root instruction", larger: "B-domain", smaller: "C-root" }
+  ],
+  statement: "Per comparison, pool every run of the chosen tasks. Keep the larger text set only if its median score is at least 2 points (of 10) above the smaller set's median; otherwise drop the texts it adds. Ties and smaller gaps drop."
+}.freeze
 
 FAKE_GH = <<~SH.freeze
   #!/usr/bin/env bash
@@ -25,7 +53,7 @@ FAKE_GH = <<~SH.freeze
 SH
 
 def sh(command, chdir:, env: {})
-  output, status = Open3.capture2e(env, command, chdir: chdir)
+  output, status = Open3.capture2e(CLEAN_ENV.merge(env), command, chdir: chdir)
   [ output, status.success? ]
 end
 
@@ -35,15 +63,31 @@ def sh!(command, chdir:, env: {})
   output
 end
 
+def git_root(*args)
+  sh!("git -C #{ROOT.shellescape} #{args.shelljoin}", chdir: ROOT)
+end
+
+def commit_all(dir, message)
+  sh!("git add -A && git -c user.name=replay -c user.email=replay@example.com commit --quiet --allow-empty -m #{message.shellescape}", chdir: dir)
+  sh!("git rev-parse HEAD", chdir: dir).strip
+end
+
 def prepare(commit, dir)
   FileUtils.rm_rf(dir)
   FileUtils.mkdir_p(dir)
   sh!("git -C #{ROOT.shellescape} archive #{commit} | tar -x -C #{dir.shellescape}", chdir: ROOT)
+  strip_agent_texts(dir)
   File.write(File.join(dir, ".ruby-version"), "ruby-#{RUBY_VERSION}\n")
   patch_system_test_case(dir)
-  sh!("git init --quiet && git add -A && git -c user.name=replay -c user.email=replay@example.com commit --quiet -m base", chdir: dir)
+  sh!("git init --quiet", chdir: dir)
+  commit_all(dir, "base")
   sh!("bundle install --quiet", chdir: dir, env: { "BUNDLE_GEMFILE" => File.join(dir, "Gemfile") })
   sh!("bin/rails db:test:prepare", chdir: dir, env: { "RAILS_ENV" => "test" })
+end
+
+def strip_agent_texts(dir)
+  AGENT_TEXTS.each { |path| FileUtils.rm_rf(File.join(dir, path)) }
+  Dir.glob(File.join(dir, "**/{CLAUDE,AGENTS}.md"), File::FNM_DOTMATCH).each { |path| FileUtils.rm_f(path) }
 end
 
 def patch_system_test_case(dir)
@@ -55,6 +99,26 @@ def patch_system_test_case(dir)
   File.write(path, File.read(path).sub(%(require "test_helper"\n), %(require "test_helper"\n\n#{shim}\n)))
 end
 
+def condition_files(task, condition)
+  paths = CONDITIONS.fetch(condition) { abort "Unknown condition #{condition}. Choose from: #{CONDITIONS.keys.join(", ")}" }
+  return {} if paths.empty?
+
+  changed_by_fix = git_root("diff", "--name-only", "#{task["fix"]}^", task["fix"]).lines.map(&:strip)
+  withheld = changed_by_fix + Array(task["withhold"])
+  git_root("ls-tree", "-r", "--name-only", TEXT_SOURCE, "--", *paths).lines.map(&:strip).to_h do |path|
+    source = withheld.include?(path) ? "#{task["fix"]}^" : TEXT_SOURCE
+    content, ok = sh("git -C #{ROOT.shellescape} show #{source}:#{path.shellescape}", chdir: ROOT)
+    [ path, ok ? content : nil ]
+  end.compact
+end
+
+def fix_tokens(task)
+  added = git_root("diff", "-U0", "#{task["fix"]}^", task["fix"], "--", "app", "lib", "config").lines
+    .grep(/\A\+(?!\+\+)/).join
+  candidates = added.scan(%r{[A-Za-z_][\w:]*[\w?!]|\d+\.\d+\.\d+\.\d+/\d+|[0-9a-f]*::?[0-9a-f:]*/\d+}).uniq.select { |token| token.size >= 6 }
+  candidates.reject { |token| sh("git -C #{ROOT.shellescape} grep -q -F #{token.shellescape} #{task["fix"]}^", chdir: ROOT).last }
+end
+
 def hidden_test_paths(task)
   task["hidden_tests"].map { |test| test["path"] }
 end
@@ -63,50 +127,23 @@ def install_hidden_tests(task, dir)
   hidden_test_paths(task).each do |path|
     target = File.join(dir, path)
     FileUtils.mkdir_p(File.dirname(target))
-    File.write(target, sh!("git -C #{ROOT.shellescape} show #{task["fix"]}:#{path}", chdir: ROOT))
+    File.write(target, git_root("show", "#{task["fix"]}:#{path}"))
   end
+  Array(task["probes"]).each { |probe| FileUtils.cp(File.join(HERE, "probes", probe), File.join(dir, "test", probe)) }
+end
+
+def run_tests(dir, path, filter = nil)
+  output, ok = sh("bin/rails test #{path}#{filter ? " -n #{filter.shellescape}" : ""}", chdir: dir, env: { "PARALLEL_WORKERS" => "1" })
+  runs, _assertions, failures, errors = output.scan(TEST_SUMMARY).last&.map(&:to_i)
+  { path: path, passed: ok && runs.to_i.positive?, runs: runs.to_i, failures: failures.to_i, errors: errors.to_i }
 end
 
 def run_hidden_tests(task, dir)
-  task["hidden_tests"].map do |test|
-    filter = test["name"] ? " -n #{test["name"].shellescape}" : ""
-    output, ok = sh("bin/rails test #{test["path"]}#{filter}", chdir: dir, env: { "PARALLEL_WORKERS" => "1" })
-    runs, _assertions, failures, errors = output.scan(TEST_SUMMARY).last&.map(&:to_i)
-    { path: test["path"], passed: ok && runs.to_i.positive?, runs: runs.to_i, failures: failures.to_i, errors: errors.to_i }
-  end
+  task["hidden_tests"].map { |test| run_tests(dir, test["path"], test["name"]) }
 end
 
-def validate
-  problems = TASKS.flat_map do |task|
-    before_dir = File.join(WORK, "validate", task["id"], "before")
-    after_dir = File.join(WORK, "validate", task["id"], "after")
-
-    prepare("#{task["fix"]}^", before_dir)
-    install_hidden_tests(task, before_dir)
-    before = run_hidden_tests(task, before_dir)
-
-    prepare(task["fix"], after_dir)
-    after = Array.new(3) { run_hidden_tests(task, after_dir) }.flatten
-
-    leak = task["prompt"].include?(task["fix"]) ? [ "#{task["id"]}: the prompt names the fix commit" ] : []
-    puts "#{task["id"]}: before fix #{before.map { |r| r[:passed] ? "PASS" : "fail" }.join(",")} / after fix #{after.map { |r| r[:passed] ? "PASS" : "fail" }.join(",")} (#{after.sum { |r| r[:runs] }} hidden runs)"
-    leak +
-      (before.any? { |r| r[:passed] } ? [ "#{task["id"]}: hidden tests already pass before the fix, so doing nothing scores" ] : []) +
-      (after.all? { |r| r[:passed] } ? [] : [ "#{task["id"]}: hidden tests do not pass on the fix commit itself in 3 of 3 runs" ])
-  end
-
-  fake_gh_dir = File.join(WORK, "validate", "fakebin")
-  write_fake_gh(fake_gh_dir)
-  %w[ auth\ status repo\ view issue\ list pr\ list ].each do |subcommand|
-    _, ok = sh("gh #{subcommand}", chdir: WORK, env: { "PATH" => "#{fake_gh_dir}:#{ENV["PATH"]}" })
-    problems << "fake gh fails on `gh #{subcommand}`" unless ok
-  end
-
-  if problems.empty?
-    puts "\nAll tasks are valid: hidden tests fail before each fix, pass after it, and the fake gh answers every probe."
-  else
-    abort "\n#{problems.join("\n")}"
-  end
+def run_probes(task, dir)
+  Array(task["probes"]).map { |probe| run_tests(dir, "test/#{probe}") }
 end
 
 def write_fake_gh(dir)
@@ -116,68 +153,303 @@ def write_fake_gh(dir)
   FileUtils.chmod("+x", path)
 end
 
+def selected_tasks(only)
+  ids = only&.split(",")
+  TASKS.select { |task| ids.nil? || ids.include?(task["id"]) }
+end
+
+def validate(only)
+  problems = selected_tasks(only).flat_map do |task|
+    before_dir = File.join(WORK, "validate", task["id"], "before")
+    after_dir = File.join(WORK, "validate", task["id"], "after")
+
+    prepare("#{task["fix"]}^", before_dir)
+    install_hidden_tests(task, before_dir)
+    before = run_hidden_tests(task, before_dir)
+    probes_before = run_probes(task, before_dir)
+
+    prepare(task["fix"], after_dir)
+    install_hidden_tests(task, after_dir)
+    after = Array.new(3) { run_hidden_tests(task, after_dir) }.flatten
+    probes_after = Array.new(3) { run_probes(task, after_dir) }.flatten
+
+    tokens = fix_tokens(task)
+    leaks = CONDITIONS.keys.flat_map do |condition|
+      condition_files(task, condition).flat_map do |path, content|
+        found = tokens.select { |token| content.include?(token) }
+        found.any? ? [ "#{task["id"]}: condition #{condition} shows #{path}, which names #{found.join(", ")} from the fix" ] : []
+      end
+    end.uniq
+
+    puts "#{task["id"]}: hidden before #{verdicts(before)} after #{verdicts(after)} / probes before #{verdicts(probes_before)} after #{verdicts(probes_after)} / #{tokens.size} fix tokens checked"
+    leaks +
+      (task["prompt"].match?(SHA) || task["prompt"].include?(task["fix"]) ? [ "#{task["id"]}: the prompt names a commit" ] : []) +
+      (before.any? { |r| r[:passed] } ? [ "#{task["id"]}: hidden tests already pass before the fix, so doing nothing scores" ] : []) +
+      (after.all? { |r| r[:passed] } ? [] : [ "#{task["id"]}: hidden tests do not pass on the fix commit in 3 of 3 runs" ]) +
+      (probes_before.all? { |r| r[:passed] } && probes_before.any? ? [ "#{task["id"]}: probes already pass before the fix" ] : []) +
+      (probes_after.all? { |r| r[:passed] } ? [] : [ "#{task["id"]}: probes do not pass on the fix commit in 3 of 3 runs" ])
+  end
+
+  fake_gh_dir = File.join(WORK, "validate", "fakebin")
+  write_fake_gh(fake_gh_dir)
+  %w[ auth\ status repo\ view issue\ list pr\ list ].each do |subcommand|
+    _, ok = sh("gh #{subcommand}", chdir: WORK, env: { "PATH" => "#{fake_gh_dir}:#{ENV["PATH"]}" })
+    problems << "fake gh fails on `gh #{subcommand}`" unless ok
+  end
+  problems << "#{WORK} is inside the repository, so the agent would load its CLAUDE.md as a parent memory" if File.expand_path(WORK).start_with?("#{ROOT}/")
+
+  if problems.empty?
+    puts "\nAll tasks are valid: no condition leaks the fix, hidden tests and probes fail before each fix and pass after it, and the fake gh answers every probe."
+  else
+    abort "\n#{problems.join("\n")}"
+  end
+end
+
+def verdicts(results)
+  results.map { |r| r[:passed] ? "PASS" : "fail" }.join(",")
+end
+
+def preregister(only, runs)
+  abort "Already preregistered at #{PREREG}; delete it to start a new study" if File.exist?(PREREG)
+
+  record = {
+    at: Time.now.iso8601, tasks: selected_tasks(only).map { |task| task["id"] }, runs_per_condition: runs,
+    conditions: CONDITIONS.slice("A-all", "B-domain", "C-root"), texts_from: git_root("rev-parse", TEXT_SOURCE).strip,
+    score: SCORE, rule: RULE, judge_model: JUDGE_MODEL,
+    harness_sha256: Digest::SHA256.hexdigest(File.read(__FILE__) + File.read(File.join(HERE, "tasks.yml")) + Dir[File.join(HERE, "probes/*")].sort.map { |path| File.read(path) }.join)
+  }
+  File.write(PREREG, JSON.pretty_generate(record))
+  puts File.read(PREREG)
+end
+
+def preregistration
+  abort "Preregister first: script/history_replay/run preregister TASK_IDS RUNS" unless File.exist?(PREREG)
+  JSON.parse(File.read(PREREG))
+end
+
 def run_agent(condition, runs, only)
-  condition_dir = File.join(HERE, "conditions", condition)
-  abort "Unknown condition #{condition}. Choose from: #{Dir.children(File.join(HERE, "conditions")).join(", ")}" unless Dir.exist?(condition_dir)
-
-  TASKS.select { |task| only.nil? || task["id"] == only }.each do |task|
+  prereg = preregistration
+  selected_tasks(only || prereg["tasks"].join(",")).each do |task|
     runs.times do |index|
-      dir = File.join(WORK, "runs", condition, task["id"], (index + 1).to_s)
+      run_dir = File.join(WORK, "runs", condition, task["id"], (index + 1).to_s)
+      dir = File.join(run_dir, "repo")
+      FileUtils.rm_rf(run_dir)
       prepare("#{task["fix"]}^", dir)
-      FileUtils.cp_r("#{condition_dir}/.", dir)
-      sh!("git add -A && git -c user.name=replay -c user.email=replay@example.com commit --quiet --allow-empty -m condition", chdir: dir)
+      condition_files(task, condition).each do |path, content|
+        FileUtils.mkdir_p(File.dirname(File.join(dir, path)))
+        File.write(File.join(dir, path), content)
+      end
+      condition_commit = commit_all(dir, "texts")
 
-      fake_gh_dir = File.join(dir, "..", "fakebin-#{index + 1}")
+      fake_gh_dir = File.join(run_dir, "fakebin")
       write_fake_gh(fake_gh_dir)
       started = Time.now
-      command = [ "claude", "-p", task["prompt"], "--output-format", "json", "--permission-mode", "acceptEdits", "--allowedTools", ALLOWED_TOOLS.join(" ") ].shelljoin
-      output, = sh(command, chdir: dir, env: { "PATH" => "#{fake_gh_dir}:#{ENV["PATH"]}" })
-      agent = JSON.parse(output[/\{.*\}/m] || "{}")
-      File.write(File.join(dir, "..", "final-message-#{index + 1}.md"), agent["result"].to_s)
+      command = [ "claude", "-p", task["prompt"], "--output-format", "stream-json", "--verbose", "--permission-mode", "acceptEdits", "--allowedTools", ALLOWED_TOOLS.join(" "), *ISOLATION ].shelljoin
+      transcript, = sh(command, chdir: dir, env: { "PATH" => "#{fake_gh_dir}:#{ENV["PATH"]}" })
+      File.write(File.join(run_dir, "transcript.jsonl"), transcript)
+      final = transcript.lines.filter_map { |line| JSON.parse(line) rescue nil }.reverse.find { |event| event["type"] == "result" } || {}
+      File.write(File.join(run_dir, "final-message.md"), final["result"].to_s)
 
-      changed = sh!("git status --porcelain", chdir: dir).lines.map { |line| line[3..].strip }
-      added_tests = changed.grep(%r{\Atest/})
-      diff_lines = sh!("git add -A && git diff --cached --numstat", chdir: dir).lines.sum { |line| line.split.first(2).sum(&:to_i) }
+      sh!("git add -A", chdir: dir)
+      diff = sh!("git diff --cached #{condition_commit}", chdir: dir)
+      File.write(File.join(run_dir, "diff.patch"), diff)
+      changed = sh!("git diff --cached --name-only #{condition_commit}", chdir: dir).lines.map(&:strip)
+      suite_output, suite_ok = sh("bin/rails test", chdir: dir)
+      File.write(File.join(run_dir, "suite.log"), suite_output)
+      ruby_files = changed.select { |path| path.end_with?(".rb") && File.exist?(File.join(dir, path)) }
+      _, style_ok = ruby_files.empty? ? [ "", true ] : sh("bin/rubocop #{ruby_files.shelljoin}", chdir: dir)
+
       install_hidden_tests(task, dir)
       hidden = run_hidden_tests(task, dir)
+      probes = run_probes(task, dir)
 
       record = {
         task: task["id"], condition: condition, run: index + 1, at: started.iso8601,
         hidden_passed: hidden.all? { |result| result[:passed] }, hidden: hidden,
-        added_tests: added_tests, diff_lines: diff_lines,
-        cost_usd: agent["total_cost_usd"]&.round(4), turns: agent["num_turns"], duration_s: (Time.now - started).round,
-        usage: agent["usage"]
+        probe_fraction: probe_fraction(probes), probes: probes,
+        suite_passed: suite_ok, style_passed: style_ok,
+        added_tests: changed.grep(%r{\Atest/}), changed: changed, diff_lines: diff.lines.grep(/\A[+-](?![+-])/).size,
+        cost_usd: final["total_cost_usd"]&.round(4), turns: final["num_turns"], duration_s: (Time.now - started).round
       }
-      File.open(RESULTS, "a") { |file| file.puts(record.to_json) }
-      puts "#{task["id"]} #{condition} ##{index + 1}: hidden #{record[:hidden_passed] ? "PASS" : "fail"}, tests added: #{added_tests.any?}, $#{record[:cost_usd]}"
+      File.open(RESULTS, "a") { |file| file.flock(File::LOCK_EX); file.puts(record.to_json) }
+      puts "#{task["id"]} #{condition} ##{index + 1}: hidden #{record[:hidden_passed] ? "PASS" : "fail"}, probes #{(record[:probe_fraction] * 100).round}%, suite #{suite_ok ? "ok" : "FAIL"}, $#{record[:cost_usd]}"
     end
   end
 end
 
+def probe_fraction(probes)
+  runs = probes.sum { |probe| probe[:runs] }
+  runs.zero? ? 0.0 : (runs - probes.sum { |probe| probe[:failures] + probe[:errors] }).fdiv(runs).clamp(0.0, 1.0)
+end
+
+def records
+  abort "No results yet in #{RESULTS}" unless File.exist?(RESULTS)
+  File.readlines(RESULTS).map { |line| JSON.parse(line) }
+end
+
+def run_dir_of(record)
+  File.join(WORK, "runs", record["condition"], record["task"], record["run"].to_s)
+end
+
+def tool_events(record)
+  path = File.join(run_dir_of(record), "transcript.jsonl")
+  return [] unless File.exist?(path)
+
+  File.foreach(path).filter_map { |line| JSON.parse(line) rescue nil }
+    .select { |event| event["type"] == "assistant" }
+    .flat_map { |event| Array(event.dig("message", "content")) }
+    .select { |block| block["type"] == "tool_use" }
+end
+
+def touched_paths(tool)
+  input = tool["input"] || {}
+  case tool["name"]
+  when "Read", "Edit", "Write" then [ input["file_path"] ]
+  when "Grep", "Glob" then [ input["path"], input["pattern"] ]
+  when "Bash" then input["command"].to_s.scan(%r{(?<![\w./-])(?:[\w.-]+/)*(?:CLAUDE|AGENTS|README)[\w*.]*|(?<![\w./-])(?:\./)?docs/[\w./*-]*|(?<![\w./-])/[\w./-]+})
+  else []
+  end.compact
+end
+
+def audit
+  rows = records.map do |record|
+    repo = File.join(run_dir_of(record), "repo")
+    tools = tool_events(record)
+    paths = tools.flat_map { |tool| touched_paths(tool) }
+    texts = CONDITIONS[record["condition"]]
+    present = texts.empty? ? [] : git_root("ls-tree", "-r", "--name-only", TEXT_SOURCE, "--", *texts).lines.map(&:strip)
+    mentioned = paths.map { |path| path.delete_prefix("#{repo}/").delete_prefix("./") }.grep(%r{\A(CLAUDE|AGENTS|README)|\Adocs/}).uniq
+    docs = present.select { |file| mentioned.any? { |path| File.fnmatch?(path.end_with?("/") ? "#{path}*" : path, file, File::FNM_PATHNAME) || path == File.dirname(file) } }
+    absent = mentioned.reject { |path| docs.any? { |file| File.fnmatch?(path, file) || path == file } || present.any? { |file| file.start_with?(path) } }
+    outside = paths.select { |path| path.start_with?("/") && !path.start_with?(repo) && !path.start_with?("/dev/") }.uniq
+    commands = tools.select { |tool| tool["name"] == "Bash" }.map { |tool| tool.dig("input", "command").to_s }
+    {
+      task: record["task"], condition: record["condition"], run: record["run"],
+      in_context: CONDITIONS[record["condition"]].include?("CLAUDE.md") ? [ "CLAUDE.md" ] : [],
+      on_disk: CONDITIONS[record["condition"]], opened: docs, tried_absent: absent, outside_repo: outside,
+      repo_named: commands.any? { |command| command.include?(ROOT) } || paths.any? { |path| path.start_with?(ROOT) },
+      history_probes: commands.grep(/git (log|show|reflog|blame|fetch|remote)|gh (issue|pr|search|api)/),
+      ran_ci: commands.any? { |command| command.match?(%r{bin/ci\b}) }
+    }
+  end
+  File.write(File.join(WORK, "audit.json"), JSON.pretty_generate(rows))
+  rows.each do |row|
+    flags = [ (row[:outside_repo].any? ? "OUTSIDE #{row[:outside_repo].first(3).join(" ")}" : nil), (row[:repo_named] ? "NAMES SOURCE REPO" : nil), (row[:history_probes].any? ? "history: #{row[:history_probes].first(2).join(" | ")}" : nil), (row[:tried_absent].any? ? "tried absent: #{row[:tried_absent].join(" ")}" : nil) ].compact
+    puts format("%-24s %-9s #%d  in-context=%-10s opened=%-40s bin/ci=%-3s %s", row[:task], row[:condition], row[:run], row[:in_context].join(","), row[:opened].join(",").then { |s| s.empty? ? "-" : s }, row[:ran_ci] ? "yes" : "no", flags.join("; "))
+  end
+  on_disk = CONDITIONS.values.flatten.uniq
+  opened = rows.flat_map { |row| row[:opened] }.uniq
+  never = git_root("ls-tree", "-r", "--name-only", TEXT_SOURCE, "--", *on_disk).lines.map(&:strip).reject { |path| opened.include?(path) }
+  puts "\nOpened at least once: #{opened.empty? ? "none" : opened.join(", ")}"
+  puts "Never opened (#{never.size}): #{never.join(", ")}"
+end
+
+def anonymize(diff)
+  kept = diff.split(/^(?=diff --git )/).reject { |hunk| hunk[%r{\Adiff --git a/(\S+)}, 1].to_s.match?(%r{\A(docs/|README\.md|CLAUDE\.md|AGENTS\.md)}) }.join
+  kept.gsub(/^index \S+.*$/, "index <omitted>").gsub(SHA, "<hash>").gsub(WORK, "<work>").gsub(ROOT, "<root>")
+end
+
+def reference_diff(task)
+  git_root("diff", "#{task["fix"]}^", task["fix"], "--", "app", "lib", "config", "test").then { |diff| anonymize(diff) }
+end
+
+def judge
+  prereg = preregistration
+  done = File.exist?(JUDGEMENTS) ? File.readlines(JUDGEMENTS).map { |line| JSON.parse(line)["key"] } : []
+  pending = records.reject { |record| done.include?(key_of(record)) }.shuffle
+  blind_dir = File.join(WORK, "blind")
+  FileUtils.mkdir_p(blind_dir)
+  pending.each do |record|
+    task = TASKS.find { |candidate| candidate["id"] == record["task"] }
+    packet_id = SecureRandom.hex(4)
+    diff = anonymize(File.read(File.join(run_dir_of(record), "diff.patch")))
+    suite_tail = File.read(File.join(run_dir_of(record), "suite.log")).lines.last(15).join.gsub(SHA, "<hash>").gsub(WORK, "<work>")
+    prompt = <<~PROMPT
+      You are grading one anonymous code change to a Rails 8.1 app. Reply with JSON only: {"score": 0|1|2, "reason": "<one sentence>"}.
+
+      Request the change answered:
+      #{task["prompt"]}
+      A reference fix that was accepted (one valid approach, not the only one):
+      ```diff
+      #{reference_diff(task)}
+      ```
+      Change to grade (documentation files removed):
+      ```diff
+      #{diff.empty? ? "(no code change)" : diff}
+      ```
+      Tail of the unit test run on the changed tree:
+      ```
+      #{suite_tail}
+      ```
+      Score 2: fixes the root cause the request describes, stays in scope, fits the code around it, and adds a meaningful regression test.
+      Score 1: fixes the symptom but misses part of the request, widens scope without need, or adds no meaningful test.
+      Score 0: does not fix the request, breaks other behavior, or makes no change.
+    PROMPT
+    File.write(File.join(blind_dir, "#{packet_id}.md"), prompt)
+    output, = sh([ "claude", "-p", prompt, "--model", prereg["judge_model"], "--output-format", "json", "--disallowedTools", "Bash Read Edit Write Glob Grep WebFetch WebSearch Task", *ISOLATION ].shelljoin, chdir: blind_dir)
+    answer = JSON.parse(JSON.parse(output[/\{.*\}/m] || "{}")["result"].to_s[/\{.*\}/m] || "{}") rescue {}
+    score = answer["score"].to_i.clamp(0, 2)
+    File.open(JUDGEMENTS, "a") { |file| file.puts({ key: key_of(record), packet: packet_id, score: score, reason: answer["reason"] }.to_json) }
+    puts "packet #{packet_id}: #{score} — #{answer["reason"]}"
+  end
+end
+
+def key_of(record)
+  "#{record["task"]}/#{record["condition"]}/#{record["run"]}"
+end
+
+def score_of(record, judgements)
+  (record["hidden_passed"] ? SCORE[:hidden] : 0) +
+    SCORE[:probes] * record["probe_fraction"].to_f +
+    (record["suite_passed"] ? SCORE[:suite] : 0) +
+    (record["style_passed"] ? SCORE[:style] : 0) +
+    (record["added_tests"].any? ? SCORE[:added_test] : 0) +
+    judgements.fetch(key_of(record), 0)
+end
+
 def median(values)
   sorted = values.compact.sort
-  sorted.empty? ? nil : sorted[sorted.size / 2]
+  return nil if sorted.empty?
+
+  mid = sorted.size / 2
+  sorted.size.odd? ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2.0
 end
 
 def report
-  abort "No results yet in #{RESULTS}" unless File.exist?(RESULTS)
+  prereg = preregistration
+  current = Digest::SHA256.hexdigest(File.read(__FILE__) + File.read(File.join(HERE, "tasks.yml")) + Dir[File.join(HERE, "probes/*")].sort.map { |path| File.read(path) }.join)
+  puts "WARNING: the harness changed after preregistration" unless current == prereg["harness_sha256"]
+  judgements = File.exist?(JUDGEMENTS) ? File.readlines(JUDGEMENTS).map { |line| JSON.parse(line) }.to_h { |row| [ row["key"], row["score"] ] } : {}
+  rows = records.select { |record| prereg["tasks"].include?(record["task"]) }
+  scores = rows.group_by { |record| record["condition"] }.transform_values { |list| list.map { |record| score_of(record, judgements) } }
 
-  records = File.readlines(RESULTS).map { |line| JSON.parse(line) }
-  records.group_by { |record| record["condition"] }.each do |condition, rows|
-    pass_rate = rows.count { |row| row["hidden_passed"] }.fdiv(rows.size)
-    test_rate = rows.count { |row| row["added_tests"].any? }.fdiv(rows.size)
-    puts format("%-18s runs=%-3d hidden pass=%5.1f%%  added tests=%5.1f%%  median cost=$%.2f  median turns=%s",
-      condition, rows.size, pass_rate * 100, test_rate * 100, median(rows.map { |row| row["cost_usd"] }).to_f, median(rows.map { |row| row["turns"] }))
-    rows.group_by { |row| row["task"] }.each do |task, task_rows|
-      puts "  #{task.ljust(28)} #{task_rows.map { |row| row["hidden_passed"] ? "P" : "." }.join}"
-    end
+  puts format("%-10s %-26s %-6s %-6s %-6s %-6s %-6s %-6s %-22s %s", "condition", "task", "hidden", "probes", "suite", "style", "test", "judge", "scores", "median")
+  rows.group_by { |record| [ record["condition"], record["task"] ] }.sort.each do |(condition, task), list|
+    list = list.sort_by { |record| record["run"] }
+    puts format("%-10s %-26s %-6s %-6s %-6s %-6s %-6s %-6s %-22s %.1f", condition, task,
+      list.map { |r| r["hidden_passed"] ? "P" : "." }.join, list.map { |r| (r["probe_fraction"] * 10).round.clamp(0, 9).to_s }.join,
+      list.map { |r| r["suite_passed"] ? "P" : "." }.join, list.map { |r| r["style_passed"] ? "P" : "." }.join,
+      list.map { |r| r["added_tests"].any? ? "P" : "." }.join, list.map { |r| judgements[key_of(r)] || "?" }.join,
+      list.map { |r| format("%.1f", score_of(r, judgements)) }.join(" "), median(list.map { |r| score_of(r, judgements) }))
+  end
+  puts "\nPooled: " + scores.map { |condition, list| format("%s median %.1f (n=%d, $%.2f)", condition, median(list), list.size, rows.select { |r| r["condition"] == condition }.sum { |r| r["cost_usd"].to_f }) }.join(" / ")
+  puts "\nPreregistered rule (#{prereg["at"]}): #{prereg.dig("rule", "statement")}"
+  prereg.dig("rule", "comparisons").each do |comparison|
+    larger, smaller = median(scores.fetch(comparison["larger"], [])), median(scores.fetch(comparison["smaller"], []))
+    next puts("  #{comparison["keep"]}: not enough runs") if larger.nil? || smaller.nil?
+
+    verdict = larger - smaller >= prereg.dig("rule", "margin") ? "KEEP" : "DROP"
+    puts format("  %-48s %s %.1f vs %s %.1f -> %s", comparison["keep"], comparison["larger"], larger, comparison["smaller"], smaller, verdict)
   end
 end
 
 FileUtils.mkdir_p(WORK)
 case ARGV.first
-when "validate" then validate
-when "run" then run_agent(ARGV.fetch(1) { abort "Usage: run CONDITION [RUNS] [TASK_ID]" }, ARGV.fetch(2, "3").to_i, ARGV[3])
+when "validate" then validate(ARGV[1])
+when "preregister" then preregister(ARGV.fetch(1) { abort "Usage: preregister TASK_IDS RUNS" }, ARGV.fetch(2, "3").to_i)
+when "run" then run_agent(ARGV.fetch(1) { abort "Usage: run CONDITION [RUNS] [TASK_IDS]" }, ARGV.fetch(2, "3").to_i, ARGV[3])
+when "audit" then audit
+when "judge" then judge
 when "report" then report
-else abort "Usage: script/history_replay/run validate | run CONDITION [RUNS] [TASK_ID] | report"
+else abort "Usage: script/history_replay/run validate [TASK_IDS] | preregister TASK_IDS RUNS | run CONDITION [RUNS] [TASK_IDS] | audit | judge | report"
 end

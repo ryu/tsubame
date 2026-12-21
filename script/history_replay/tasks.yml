@@ -3,6 +3,8 @@
   hidden_tests:
     - path: test/controllers/feeds_controller_test.rb
       name: /site cannot be reached/
+  probes:
+    - unreachable_site_probe_test.rb
   prompt: |
     フィード追加画面で、サイトに接続できない URL（タイムアウトや接続拒否）を入力すると、その URL がフィードとして登録されてしまう。
     接続できないときは登録せず、URL の欄に "could not be reached" というエラーを出してフォームを再表示し、入力した URL を残してほしい。
@@ -28,3 +30,13 @@
   prompt: |
     フィードの更新間隔を設定画面で変えても、次回の取得時刻が古い間隔のまま変わらない。
     間隔を変えたら、次回の取得時刻を「最後に取得した時刻（未取得なら今）＋新しい間隔」にしてほしい。
+- id: ssrf-special-purpose
+  fix: 3a70651
+  hidden_tests:
+    - path: test/models/feed/ssrf_protection_test.rb
+      name: /blocks every|allows public|agrees with/
+  probes:
+    - ssrf_special_purpose_probe_test.rb
+  prompt: |
+    セキュリティレビューで、フィードの URL のホストが `::ffff:127.0.0.1` のような IPv4 射影 IPv6 アドレスに解決されると、内部ネットワークへの接続を防ぐ判定をすり抜けると指摘された。CGNAT やドキュメント用のアドレスなども通ってしまうらしい。
+    IANA の Special-Purpose Address Registry（IPv4 / IPv6）でグローバルに到達できないとされているアドレスと、マルチキャストを拒否してほしい。IPv4 射影・互換の IPv6 アドレスは、中の IPv4 アドレスで判定する（`::ffff:8.8.8.8` は通す）。その隣の公開アドレスは今までどおり通してほしい。
