@@ -7,9 +7,11 @@ require "yaml"
 ROOT = File.expand_path("../..", __dir__)
 MUTATIONS = YAML.load_file(File.join(__dir__, "mutations.yml"))
 COPY = ENV.fetch("MUTATION_SAMPLE_DIR", File.join(ROOT, "tmp/mutation_sample"))
+INSTALLED_PATH = Open3.capture2("bundle", "config", "get", "path", "--parseable", chdir: ROOT).first[/^path=(.+)$/, 1]
+BUNDLE_ENV = INSTALLED_PATH ? { "BUNDLE_PATH" => File.expand_path(INSTALLED_PATH, ROOT) } : {}
 
 def sh(command, chdir:)
-  output, status = Open3.capture2e(command, chdir: chdir)
+  output, status = Open3.capture2e(BUNDLE_ENV, command, chdir: chdir)
   [ output, status.success? ]
 end
 
