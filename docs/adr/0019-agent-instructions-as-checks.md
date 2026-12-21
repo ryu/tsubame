@@ -19,3 +19,4 @@ CLAUDE.md・`.claude/rules/dhh_style.md`・`/delete-comment` スキル・設計�
 - 規約を足したくなったら、まず検査として書けないかを考える。本文として足すなら、同じ手順で評価してから足す
 - ADR は本文の指示ではなく判断の記録として残す。評価では、ADR がない条件でも `bin/lint-comments` のメッセージから `docs/adr/` にたどり着いていた。2026-12-21 の評価でも、ADR を開かなかった実行が満点を取っており、効果は確かめられなかった
 - 評価で繰り返し出た失敗（ネットワーク例外の一覧を作り直して TLS や EOF を漏らす）は、`Tsubame/NetworkErrors` cop にした
+- 人が訂正した誤りも、同じ手順で検査にする。`git add <パス> && git commit` で、前にステージしていた別のファイルまでコミットした件は、`bin/agent-commit-check` がそのコミットを止めるようにした（`test/lint/agent_commit_check_test.rb`）
