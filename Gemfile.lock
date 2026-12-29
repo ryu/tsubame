@@ -105,7 +105,7 @@ GEM
       bigdecimal
       rexml
     crass (1.0.10)
-    csv (3.3.8)
+    csv (3.4.0)
     date (3.6.0)
     debug (1.12.0)
       irb (~> 1.10)
@@ -301,7 +301,7 @@ GEM
     regexp_parser (2.11.3)
     reline (0.8.0)
       io-console (~> 0.9)
-    resend (1.24.0)
+    resend (1.25.0)
       base64
       httparty (>= 0.22.0)
     rexml (3.5.1)
@@ -440,7 +440,7 @@ DEPENDENCIES
   propshaft
   puma (>= 5.0)
   rails (~> 8.1.4)
-  resend (~> 1.24)
+  resend (~> 1.25)
   rss
   rubocop-rails-omakase
   selenium-webdriver
